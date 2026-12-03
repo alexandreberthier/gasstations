@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { DETOUR_ASSUMPTIONS, type DetourEstimate } from "@/lib/detour";
 import { formatDistance, formatEuro, formatKmRounded } from "@/lib/format";
+import { InfoIcon } from "./icons";
 
 /** Full sentence explaining the estimate. */
 export function detourSentence(estimate: DetourEstimate): string {
@@ -58,7 +59,8 @@ export function DetourInfo({ estimate }: { estimate: DetourEstimate | null }) {
         popoverTarget={popoverId}
         className="inline-flex items-center gap-1 text-sm text-zinc-600 underline decoration-dotted underline-offset-2 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
       >
-        <span aria-hidden="true">ⓘ</span> Lohnt sich der Weg?
+        <InfoIcon size={15} />
+        Lohnt sich der Weg?
       </button>
       <div
         id={popoverId}
@@ -75,7 +77,7 @@ export function DetourInfo({ estimate }: { estimate: DetourEstimate | null }) {
           type="button"
           popoverTarget={popoverId}
           popoverTargetAction="hide"
-          className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900"
+          className="mt-4 w-full rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-on-ink"
         >
           Schließen
         </button>

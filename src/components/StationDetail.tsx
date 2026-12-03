@@ -10,6 +10,7 @@ import { dayLabel, formatHours, weekdayCode } from "@/lib/opening-hours";
 import type { FuelType, Station } from "@/lib/providers/types";
 import { isPlausiblePrice, withKnownPrices } from "@/lib/stations";
 import { DetourAssumptionsText, detourHeadline, detourSentence } from "./DetourNote";
+import { ArrowLeftIcon, ChevronRightIcon, WarningIcon } from "./icons";
 import { OpenState } from "./OpenState";
 import { PriceInfo } from "./SummaryCard";
 
@@ -46,9 +47,10 @@ export function StationDetail({ station: listStation, fuel, reference, origin, n
       <button
         type="button"
         onClick={onBack}
-        className="-ml-1 rounded-md px-1 py-0.5 text-sm font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-brand-300"
+        className="-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-semibold text-zinc-900 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 md:min-h-0 dark:text-zinc-100"
       >
-        <span aria-hidden="true">← </span>Zurück zur Liste
+        <ArrowLeftIcon size={16} />
+        Zurück zur Liste
       </button>
 
       <header>
@@ -72,7 +74,7 @@ export function StationDetail({ station: listStation, fuel, reference, origin, n
             href={primaryRoute.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="inline-flex items-center rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-on-ink hover:bg-ink-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
             Route starten<span className="sr-only"> mit {primaryRoute.label} (neuer Tab)</span>
           </a>
@@ -93,10 +95,11 @@ export function StationDetail({ station: listStation, fuel, reference, origin, n
       {detour && detour.verdict !== "not-cheaper" && detour.verdict !== "reference" && (
         <details className="group rounded-xl bg-zinc-50 text-sm dark:bg-zinc-900">
           <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 font-medium focus-visible:outline-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden">
-            <span aria-hidden="true" className="transition-transform group-open:rotate-90">
-              ▸
+            <ChevronRightIcon size={16} className="transition-transform group-open:rotate-90" />
+            <span>
+              Lohnt sich der Umweg?{" "}
+              <span className="font-normal text-zinc-600 dark:text-zinc-400">{detourHeadline(detour)}</span>
             </span>
-            Lohnt sich der Umweg? <span className="font-normal text-zinc-600 dark:text-zinc-400">– {detourHeadline(detour)}</span>
           </summary>
           <div className="px-3 pb-3">
             <p>{detourSentence(detour)}</p>
@@ -116,7 +119,7 @@ export function StationDetail({ station: listStation, fuel, reference, origin, n
             <div
               key={f}
               className={`flex items-baseline justify-between gap-3 px-3 py-2.5 ${
-                f === fuel ? "bg-brand-50 dark:bg-brand-950/40" : ""
+                f === fuel ? "bg-zinc-100 dark:bg-zinc-800" : ""
               }`}
             >
               <dt className={f === fuel ? "font-semibold" : undefined}>{FUEL_LABELS[f]}</dt>
@@ -128,7 +131,8 @@ export function StationDetail({ station: listStation, fuel, reference, origin, n
                 )}
                 {price !== null && !isPlausiblePrice(price) && (
                   <span className="block text-xs text-zinc-600 dark:text-zinc-400">
-                    <span aria-hidden="true">⚠ </span>unplausibel – vermutlich Meldefehler
+                    <WarningIcon size={12} className="mr-1 inline align-[-1px]" />
+                    unplausibel – vermutlich Meldefehler
                   </span>
                 )}
               </dd>

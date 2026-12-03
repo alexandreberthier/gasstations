@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+
+// Self-hosted at build time by next/font – no request to Google from the browser.
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "Spritpreis-Finder",
@@ -22,7 +26,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="de" className="h-full antialiased">
+    <html lang="de" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col overscroll-none">
         <Providers>{children}</Providers>
       </body>

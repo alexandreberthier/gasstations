@@ -1,81 +1,104 @@
 @import "tailwindcss";
 
 /*
- * Price tiers: one-hue (blue) ordinal ramp, cheapest = darkest. Validated with
- * the dataviz palette validator (light on #ffffff, dark on #0a0a0a); text ink
- * per step chosen for >= 4.5:1 contrast. Price is always shown as text too.
+ * Design direction B "Graphit & Orange" (chosen 2026-12-03):
+ * graphite for primary actions (ink), orange as the only accent (brand),
+ * neutral greys elsewhere; "you are here" stays map-blue.
+ *
+ * Price tiers: one-hue (orange) ordinal ramp, cheapest = darkest/most saturated.
+ * Validated with the dataviz palette validator (light on #ffffff, dark on
+ * #0a0a0a); text ink per step chosen for >= 4.5:1. Price is always text too.
  */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #18181b;
   color-scheme: light dark;
 
-  --tier-0: #0f4a96;
-  --tier-1: #1b64be;
-  --tier-2: #257de0;
-  --tier-3: #519ced;
-  --tier-4: #84b9f3;
+  /* Primary action colour (buttons, active segment) and the text on it. */
+  --ink: #18181b;
+  --ink-hover: #3f3f46;
+  --on-ink: #ffffff;
+
+  --tier-0: #7c2d12;
+  --tier-1: #9a3412;
+  --tier-2: #c2410c;
+  --tier-3: #ea580c;
+  --tier-4: #fb923c;
   --tier-0-ink: #ffffff;
   --tier-1-ink: #ffffff;
-  --tier-2-ink: #0b1220;
-  --tier-3-ink: #0b1220;
-  --tier-4-ink: #0b1220;
-  --tier-none: #e5e7eb;
-  --tier-none-ink: #374151;
+  --tier-2-ink: #ffffff;
+  --tier-3-ink: #1c1917;
+  --tier-4-ink: #1c1917;
+  --tier-none: #e4e4e7;
+  --tier-none-ink: #3f3f46;
 
-  /* Map pills sit on light OSM tiles in both modes: always the light ramp. */
-  --map-tier-0: #0f4a96;
-  --map-tier-1: #1b64be;
-  --map-tier-2: #257de0;
-  --map-tier-3: #519ced;
-  --map-tier-4: #84b9f3;
-  --map-tier-none: #e5e7eb;
-  --map-tier-none-ink: #374151;
+  /* Map pins: always the light ramp (validated on white; white pin border). */
+  --map-tier-0: #7c2d12;
+  --map-tier-1: #9a3412;
+  --map-tier-2: #c2410c;
+  --map-tier-3: #ea580c;
+  --map-tier-4: #fb923c;
+  --map-tier-0-ink: #ffffff;
+  --map-tier-1-ink: #ffffff;
+  --map-tier-2-ink: #ffffff;
+  --map-tier-3-ink: #1c1917;
+  --map-tier-4-ink: #1c1917;
+  --map-tier-none: #e4e4e7;
+  --map-tier-none-ink: #3f3f46;
+  --map-selected: #18181b;
 }
 
 /*
- * Brand colour scale used by all UI components (bg-brand-*, text-brand-* …).
- * Change the design colour here only.
+ * Accent colour scale (orange) used by UI components (bg-brand-*, text-brand-* …).
+ * Change the design colours here only.
  */
 @theme {
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af;
-  --color-brand-900: #1e3a8a;
-  --color-brand-950: #172554;
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+  --color-brand-800: #9a3412;
+  --color-brand-900: #7c2d12;
+  --color-brand-950: #431407;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-on-ink: var(--on-ink);
   --font-sans:
-    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    sans-serif;
+    var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
-    --foreground: #ededed;
+    --foreground: #f4f4f5;
 
-    --tier-0: #1757ac;
-    --tier-1: #2370cd;
-    --tier-2: #338ced;
-    --tier-3: #6aabf1;
-    --tier-4: #9dc8f7;
+    --ink: #f4f4f5;
+    --ink-hover: #d4d4d8;
+    --on-ink: #18181b;
+
+    --tier-0: #c2410c;
+    --tier-1: #ea580c;
+    --tier-2: #fb923c;
+    --tier-3: #fdba74;
+    --tier-4: #fed7aa;
     --tier-0-ink: #ffffff;
-    --tier-1-ink: #ffffff;
-    --tier-2-ink: #0b1220;
-    --tier-3-ink: #0b1220;
-    --tier-4-ink: #0b1220;
+    --tier-1-ink: #1c1917;
+    --tier-2-ink: #1c1917;
+    --tier-3-ink: #1c1917;
+    --tier-4-ink: #1c1917;
     --tier-none: #3f3f46;
     --tier-none-ink: #e4e4e7;
+
+    --map-selected: #fafafa;
   }
 }
 
@@ -118,9 +141,10 @@ body {
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 3px;
   white-space: nowrap;
   padding: 3px 8px;
-  border-radius: 9999px;
+  border-radius: 8px;
   border: 2px solid #ffffff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
   font: 600 13px/1.2 var(--font-sans);
@@ -140,11 +164,11 @@ body {
   border: 5px solid transparent;
   border-top: 7px solid #ffffff;
 }
-.price-pill[data-tier="0"] { background: var(--map-tier-0); color: #ffffff; }
-.price-pill[data-tier="1"] { background: var(--map-tier-1); color: #ffffff; }
-.price-pill[data-tier="2"] { background: var(--map-tier-2); color: #0b1220; }
-.price-pill[data-tier="3"] { background: var(--map-tier-3); color: #0b1220; }
-.price-pill[data-tier="4"] { background: var(--map-tier-4); color: #0b1220; }
+.price-pill[data-tier="0"] { background: var(--map-tier-0); color: var(--map-tier-0-ink); }
+.price-pill[data-tier="1"] { background: var(--map-tier-1); color: var(--map-tier-1-ink); }
+.price-pill[data-tier="2"] { background: var(--map-tier-2); color: var(--map-tier-2-ink); }
+.price-pill[data-tier="3"] { background: var(--map-tier-3); color: var(--map-tier-3-ink); }
+.price-pill[data-tier="4"] { background: var(--map-tier-4); color: var(--map-tier-4-ink); }
 .price-pill[data-tier="none"] {
   border-style: dashed;
   border-color: #6b7280;
@@ -157,7 +181,7 @@ body {
 .price-pill[data-selected="true"],
 .price-pill:focus-visible {
   transform: scale(1.15);
-  outline: 3px solid #f59e0b;
+  outline: 3px solid var(--map-selected);
   outline-offset: 1px;
 }
 

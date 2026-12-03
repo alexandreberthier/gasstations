@@ -5,6 +5,7 @@ import { RADIUS_OPTIONS, UI_FUELS, type Filters, type SearchMode } from "@/hooks
 import { FUEL_LABELS } from "@/lib/format";
 import type { FuelType } from "@/lib/providers/types";
 import { BrandCheckboxes, BrandFilter } from "./BrandFilter";
+import { FilterIcon } from "./icons";
 
 interface Option<T extends string> {
   value: T;
@@ -33,7 +34,7 @@ export function Segmented<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className={`${stretch ? "flex-1" : ""} cursor-pointer rounded-lg px-2.5 py-1.5 md:px-3 text-center text-sm font-semibold whitespace-nowrap text-zinc-600 has-[:checked]:bg-white has-[:checked]:text-zinc-950 has-[:checked]:shadow-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 dark:text-zinc-400 dark:has-[:checked]:bg-zinc-950 dark:has-[:checked]:text-zinc-50`}
+            className={`${stretch ? "flex-1" : ""} cursor-pointer rounded-lg px-2.5 py-1.5 md:px-3 text-center text-sm font-semibold whitespace-nowrap text-zinc-600 has-[:checked]:bg-ink has-[:checked]:text-on-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 dark:text-zinc-400`}
           >
             <input
               type="radio"
@@ -133,7 +134,8 @@ export function FilterChips({ filters, onChange, availableBrands }: FilterChipsP
           activeCount > 0 ? "border-brand-700 bg-brand-50 text-brand-900 dark:bg-brand-950 dark:text-brand-100" : ""
         }`}
       >
-        Filter{activeCount > 0 ? ` (${activeCount})` : ""} <span aria-hidden="true">▾</span>
+        <FilterIcon size={16} className="text-zinc-500" />
+        Filter{activeCount > 0 ? ` (${activeCount})` : ""}
       </button>
       <div id={sheetId} popover="auto" aria-label="Filter" className="popover-sheet space-y-4 md:hidden">
         <h2 className="text-lg font-semibold">Filter</h2>
@@ -158,7 +160,7 @@ export function FilterChips({ filters, onChange, availableBrands }: FilterChipsP
           type="button"
           popoverTarget={sheetId}
           popoverTargetAction="hide"
-          className="w-full rounded-xl bg-brand-700 px-4 py-3 text-base font-semibold text-white"
+          className="w-full rounded-xl bg-ink px-4 py-3 text-base font-semibold text-on-ink"
         >
           Fertig
         </button>

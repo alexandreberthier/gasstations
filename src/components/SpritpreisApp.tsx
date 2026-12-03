@@ -32,6 +32,7 @@ import { StationDetail } from "./StationDetail";
 import { StationList } from "./StationList";
 import { LoadingList, MessagePanel, NoticeList } from "./StatusViews";
 import { CompactStation, SummaryCard } from "./SummaryCard";
+import { ChevronRightIcon, FuelPumpIcon, LocateIcon } from "./icons";
 
 // MapLibre needs `window`/WebGL: client-only.
 const StationMap = dynamic(() => import("./StationMap"), {
@@ -255,7 +256,7 @@ export function SpritpreisApp() {
         {filters.mode === "radius" && priced.length < FEW_PRICES && nextRadius && (
           <div
             role="status"
-            className="mx-3 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:bg-amber-950/60 dark:text-amber-50"
+            className="mx-3 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-zinc-100 px-3 py-2.5 text-sm text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
           >
             <span>
               Nur {priced.length === 1 ? "ein veröffentlichter Preis" : `${priced.length} veröffentlichte Preise`} im
@@ -264,7 +265,7 @@ export function SpritpreisApp() {
             <button
               type="button"
               onClick={() => updateFilters({ radiusKm: nextRadius })}
-              className="rounded-lg bg-amber-900 px-3 py-1.5 font-semibold text-white hover:bg-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:bg-amber-100 dark:text-amber-950"
+              className="min-h-10 rounded-lg bg-ink px-3 py-1.5 font-semibold text-on-ink hover:bg-ink-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
               Auf {nextRadius} km erweitern
             </button>
@@ -308,7 +309,7 @@ export function SpritpreisApp() {
               onClick={() => setShowUnpriced((v) => !v)}
               className="flex w-full items-center gap-2 px-4 pt-3 pb-1 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:text-zinc-300 dark:hover:bg-zinc-900"
             >
-              <span aria-hidden="true">{showUnpriced ? "▾" : "▸"}</span>
+              <ChevronRightIcon size={16} className={showUnpriced ? "rotate-90 transition-transform" : "transition-transform"} />
               {unpriced.length} weitere Tankstelle{unpriced.length === 1 ? "" : "n"} ohne veröffentlichten Preis
             </button>
             <p id="unpriced-explainer" className="px-4 pb-3 pl-9 text-xs text-zinc-600 dark:text-zinc-400">
@@ -341,11 +342,9 @@ export function SpritpreisApp() {
       onClick={locateMe}
       disabled={geo.status === "requesting"}
       aria-label={geo.status === "requesting" ? "Standort wird ermittelt" : "Meinen Standort verwenden"}
-      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-zinc-300 px-3 text-sm font-semibold hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60 md:min-h-9 dark:border-zinc-700 dark:hover:bg-zinc-800"
+      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-ink px-3 text-sm font-semibold text-on-ink hover:bg-ink-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60 md:min-h-9"
     >
-      <span aria-hidden="true" className={geo.status === "requesting" ? "animate-pulse" : undefined}>
-        ◎
-      </span>
+      <LocateIcon size={20} className={geo.status === "requesting" ? "animate-pulse" : undefined} />
       <span className="hidden md:inline">{geo.status === "requesting" ? "Suche Standort …" : "Mein Standort"}</span>
     </button>
   );
@@ -355,8 +354,11 @@ export function SpritpreisApp() {
       <header className="relative z-20 col-start-1 row-start-1 space-y-2 border-b border-zinc-200 bg-white px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:space-y-2.5 md:pt-3 dark:border-zinc-800 dark:bg-zinc-950">
         {/* Desktop: title row with location button and the search mode switch */}
         <div className="hidden items-center gap-2 md:flex">
-          <h1 className="text-lg font-bold tracking-tight">
-            <span aria-hidden="true">⛽ </span>Spritpreis-Finder
+          <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
+              <FuelPumpIcon size={18} />
+            </span>
+            Spritpreis-Finder
           </h1>
           <span className="ml-auto">{locateButton}</span>
         </div>
@@ -407,7 +409,7 @@ export function SpritpreisApp() {
             role="status"
             className="pointer-events-none absolute top-12 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white/95 px-3 py-1.5 text-sm font-medium whitespace-nowrap shadow md:top-3 dark:bg-zinc-900/95"
           >
-            <span aria-hidden="true" className="mr-1 inline-block animate-pulse">◎</span>
+            <LocateIcon size={16} className="mr-1.5 inline animate-pulse align-[-3px]" />
             Standort wird ermittelt …
           </div>
         )}

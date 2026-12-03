@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { ChevronDownIcon } from "./icons";
 
 interface BrandProps {
   available: string[];
@@ -67,7 +68,7 @@ export function BrandFilter({ available, selected, onChange, className = "" }: B
       >
         <span className="text-zinc-600 dark:text-zinc-400">Marke</span>
         <span className="font-semibold">{summary}</span>
-        <span aria-hidden="true">▾</span>
+        <ChevronDownIcon size={14} className="text-zinc-500" />
       </button>
       <div id={popoverId} popover="auto" aria-label="Marken filtern" className="popover-sheet">
         <BrandCheckboxes available={available} selected={selected} onChange={onChange} />
@@ -75,7 +76,7 @@ export function BrandFilter({ available, selected, onChange, className = "" }: B
           type="button"
           popoverTarget={popoverId}
           popoverTargetAction="hide"
-          className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900"
+          className="mt-4 w-full rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-on-ink"
         >
           Fertig
         </button>

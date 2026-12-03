@@ -5,6 +5,7 @@ import { formatDistance } from "@/lib/format";
 import { priceTier, type PriceRange } from "@/lib/price-tiers";
 import type { FuelType, Station } from "@/lib/providers/types";
 import { priceOf } from "@/lib/stations";
+import { ChevronRightIcon, StarIcon } from "./icons";
 import { OpenState } from "./OpenState";
 import { PriceBadge } from "./PriceBadge";
 
@@ -58,7 +59,7 @@ export function StationList({
               onClick={() => onOpen(station.id)}
               aria-current={selected ? "true" : undefined}
               className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:hover:bg-zinc-900 ${
-                selected ? "bg-amber-50 dark:bg-amber-950/40" : ""
+                selected ? "bg-zinc-100 dark:bg-zinc-800" : ""
               }`}
             >
               <span className="w-[5.75rem] shrink-0">
@@ -68,8 +69,9 @@ export function StationList({
                 <span className="flex items-center gap-1.5">
                   <span className="truncate font-semibold">{station.name}</span>
                   {cheapest && (
-                    <span className="shrink-0 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100">
-                      <span aria-hidden="true">★ </span>Günstigste
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-brand-100 px-1.5 py-0.5 text-[11px] font-semibold text-brand-900 dark:bg-brand-950 dark:text-brand-200">
+                      <StarIcon size={10} />
+                      Günstigste
                     </span>
                   )}
                 </span>
@@ -81,9 +83,7 @@ export function StationList({
                   <OpenState station={station} now={null} compact />
                 </span>
               </span>
-              <span aria-hidden="true" className="text-xl text-zinc-400">
-                ›
-              </span>
+              <ChevronRightIcon className="shrink-0 text-zinc-400" />
             </button>
           </li>
         );

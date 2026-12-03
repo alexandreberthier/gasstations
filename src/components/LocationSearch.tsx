@@ -4,13 +4,14 @@ import { useId, useState, type KeyboardEvent } from "react";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { MIN_GEOCODE_QUERY_LENGTH, useGeocode } from "@/hooks/useStations";
 import type { GeocodeResult } from "@/lib/geocode";
+import { PinIcon } from "./icons";
 
 /** AGENTS.md: debounce >= 500 ms in the client (Nominatim allows 1 request/s). */
 const DEBOUNCE_MS = 500;
 
 interface LocationSearchProps {
   onSelect: (result: GeocodeResult) => void;
-  /** Current search location, shown as placeholder ("📍 Dein Standort"). */
+  /** Current search location, shown as placeholder ("Dein Standort · Ort ändern"). */
   currentLabel?: string;
 }
 
@@ -73,6 +74,10 @@ export function LocationSearch({ onSelect, currentLabel }: LocationSearchProps) 
       <label htmlFor={inputId} className="sr-only">
         Adresse oder PLZ suchen
       </label>
+      <PinIcon
+        size={18}
+        className="pointer-events-none absolute top-3 left-3 text-brand-700 dark:text-brand-400"
+      />
       <input
         id={inputId}
         type="search"
@@ -82,7 +87,7 @@ export function LocationSearch({ onSelect, currentLabel }: LocationSearchProps) 
         aria-autocomplete="list"
         aria-activedescendant={showList && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
         autoComplete="off"
-        placeholder={currentLabel ? `📍 ${currentLabel} · Ort ändern` : "Adresse oder PLZ"}
+        placeholder={currentLabel ? `${currentLabel} · Ort ändern` : "Adresse oder PLZ"}
         value={text}
         onChange={(event) => {
           setText(event.target.value);
@@ -92,7 +97,7 @@ export function LocationSearch({ onSelect, currentLabel }: LocationSearchProps) 
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2.5 text-base placeholder:text-zinc-600 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-brand-600 dark:border-zinc-700 dark:bg-zinc-900 dark:placeholder:text-zinc-400"
+        className="min-h-11 w-full rounded-xl border border-transparent bg-zinc-100 py-2.5 pr-3 pl-10 text-base placeholder:text-zinc-600 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-brand-600 dark:bg-zinc-800 dark:placeholder:text-zinc-400 dark:focus-visible:bg-zinc-900"
       />
       <ul
         id={listId}

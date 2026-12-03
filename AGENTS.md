@@ -232,8 +232,16 @@ PLZ → Koordinate ohne Nominatim.
   `env(safe-area-inset-*)` für Notch/Home-Leiste. Die Detailansicht hat einen eigenen
   History-Eintrag → Zurück-Taste/-Geste des Handys führt zur Liste zurück.
   Kartennachweis mobil oben rechts (unten verdeckt das Sheet).
-- **Farben zentral:** alle UI-Farben über `--color-brand-*` (`@theme` in `globals.css`,
-  Klassen `bg-brand-*` usw.). Farbwechsel nur dort (Preisskala separat: `--tier-*`).
+- **Design-Richtung B "Graphit & Orange"** (vom Nutzer gewählt, 2026-12-03, Mockups:
+  https://claude.ai/artifact/TybNer3AbVHp45zzSUJpJh): Hauptaktionen Graphit (`bg-ink`/
+  `text-on-ink`, im Dark Mode hell invertiert), Orange als einziger Akzent (`brand-*`:
+  Günstigste-Markierung, aktive Filter, Fokusrahmen), sonst Grautöne; "Dein Standort" in
+  Karten-Blau. Schrift Inter (`next/font`, selbst gehostet). Icons als SVG
+  (`components/icons.tsx`), keine Emojis/Symbolzeichen (rendern je Plattform anders).
+- **Farben zentral:** `--ink*` und `--color-brand-*` in `globals.css`; Preisskala separat
+  (`--tier-*`, `--map-tier-*`): orange Ordinalskala, mit dem Dataviz-Validator geprüft –
+  hell `#7c2d12 #9a3412 #c2410c #ea580c #fb923c`, dunkel `#c2410c #ea580c #fb923c #fdba74
+  #fed7aa` (günstig zuerst), Textfarbe je Stufe ≥ 4,5:1.
 - **"Lohnt sich der Umweg?"** (`lib/detour.ts`): Vergleich mit der nächstgelegenen Tankstelle
   mit veröffentlichtem Preis. Netto-Ersparnis = Preisvorteil × 50 l − Sprit für die
   Mehrstrecke (Hin- und Rückfahrt ab Suchort, Straße ≈ 1,3 × Luftlinie, 7 l/100 km).
@@ -252,9 +260,8 @@ PLZ → Koordinate ohne Nominatim.
 - Karte: Punkte (GPU-Layer) für alle Stationen mit Preis, Preis-Pins (HTML-Buttons, per
   Tastatur bedienbar) nur für die günstigsten 8 (mobil 5) + die ausgewählte. Beschriftung
   deutsch (`name:de`), Stil folgt dem Dark Mode.
-- Preisfarben: einfarbige blaue Ordinalskala (5 Stufen, günstig = dunkel), mit dem
-  Dataviz-Palette-Validator für hell und dunkel geprüft; Textfarbe je Stufe ≥ 4,5:1. Kein
-  Rot/Grün (für Status reserviert). Preis steht immer als Text im Pin.
+- Preisfarben: einfarbige Ordinalskala (5 Stufen, günstig = dunkel/kräftig), siehe
+  Design-Richtung B. Kein Rot/Grün (für Status reserviert). Preis steht immer als Text im Pin.
 - Mobil: Karte + Bottom-Sheet (peek/halb/voll, Griff ist ein Button → per Tastatur
   bedienbar). Ab `md`: Seitenleiste. Eine einzige DOM-Instanz der Liste (CSS-Grid).
 - Next.js 16 erlaubt nur einen `next dev` pro Projektordner – vor `pnpm test:e2e` einen

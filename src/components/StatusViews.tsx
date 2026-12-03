@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Issue } from "@/lib/providers/types";
+import { InfoIcon, WarningIcon } from "./icons";
 
 export function LoadingList({ label = "Preise werden geladen …" }: { label?: string }) {
   return (
@@ -32,7 +33,7 @@ export function MessagePanel({ title, children, action, tone = "neutral" }: Mess
       className="m-4 rounded-lg border border-zinc-200 p-4 text-sm dark:border-zinc-800"
     >
       <p className={`font-semibold ${tone === "error" ? "text-red-700 dark:text-red-400" : ""}`}>
-        {tone === "error" && <span aria-hidden="true">⚠ </span>}
+        {tone === "error" && <WarningIcon size={16} className="mr-1 inline align-[-3px]" />}
         {title}
       </p>
       {children && <div className="mt-1 text-zinc-700 dark:text-zinc-300">{children}</div>}
@@ -40,7 +41,7 @@ export function MessagePanel({ title, children, action, tone = "neutral" }: Mess
         <button
           type="button"
           onClick={action.onClick}
-          className="mt-3 rounded-md bg-zinc-900 px-3 py-1.5 font-medium text-white hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+          className="mt-3 min-h-11 rounded-xl bg-ink px-4 py-2 font-semibold text-on-ink hover:bg-ink-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:min-h-0"
         >
           {action.label}
         </button>
@@ -59,10 +60,10 @@ export function NoticeList({ notices }: { notices: readonly (Issue | string)[] }
         return (
           <li
             key={text}
-            className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+            className="flex items-start gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-sm text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100"
           >
-            <span aria-hidden="true">ℹ </span>
-            {text}
+            <InfoIcon size={16} className="mt-0.5 shrink-0" />
+            <span>{text}</span>
           </li>
         );
       })}

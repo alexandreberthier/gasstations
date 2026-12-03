@@ -13,6 +13,7 @@ import {
 } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { formatPriceNumber } from "@/lib/format";
+import { STAR_SVG, WARNING_SVG } from "./icons";
 import { destinationPoint, type GeoPoint } from "@/lib/geo";
 import { priceTier, type PriceRange } from "@/lib/price-tiers";
 import type { FuelType, Station } from "@/lib/providers/types";
@@ -56,9 +57,12 @@ const AUSTRIA_BOUNDS: [[number, number], [number, number]] = [
 /** Price pins only for the cheapest few (plus the selected one) – the rest are dots. */
 const PIN_COUNT = { narrow: 5, wide: 8 } as const;
 /** Same ramp as --map-tier-* in globals.css (cheapest = darkest). */
-const TIER_COLORS = ["#0f4a96", "#1b64be", "#257de0", "#519ced", "#84b9f3"] as const;
-const NO_PRICE_COLOR = "#9ca3af";
-const ORIGIN_COLOR = "#f59e0b";
+const TIER_COLORS = ["#7c2d12", "#9a3412", "#c2410c", "#ea580c", "#fb923c"] as const;
+const NO_PRICE_COLOR = "#a1a1aa";
+/** "You are here" in the familiar map blue – deliberately not the orange accent. */
+const ORIGIN_COLOR = "#2563eb";
+/** Radius circle: graphite on the light basemap, light grey on the dark one. */
+const RADIUS_COLOR = { light: "#52525b", dark: "#a1a1aa" } as const;
 const PADDING = { top: 64, left: 48, right: 48, bottom: 48 };
 
 type Properties = Record<string, string | number | boolean>;
@@ -125,7 +129,8 @@ function localizeLabels(map: MapLibreMap) {
 }
 
 /** (Re-)adds our sources and layers; runs on every style load (also after a style switch). */
-function addOverlay(map: MapLibreMap, data: MapData) {
+function addOverlay(map: MapLibreMap, data: MapData, dark: boolean) {
+  const radiusColor = dark ? RADIUS_COLOR.dark : RADIUS_COLOR.light;
   if (map.getSource("stations")) return;
   localizeLabels(map);
   map.addSource("radius", { type: "geojson", data: data.circle });
@@ -135,13 +140,13 @@ function addOverlay(map: MapLibreMap, data: MapData) {
     id: "radius-fill",
     type: "fill",
     source: "radius",
-    paint: { "fill-color": "#1b64be", "fill-opacity": 0.05 },
+    paint: { "fill-color": radiusColor, "fill-opacity": 0.05 },
   });
   map.addLayer({
     id: "radius-line",
     type: "line",
     source: "radius",
-    paint: { "line-color": "#1b64be", "line-width": 1.5, "line-dasharray": [3, 3], "line-opacity": 0.7 },
+    paint: { "line-color": radiusColor, "line-width": 1.5, "line-dasharray": [3, 3], "line-opacity": 0.8 },
   });
   map.addLayer({
     id: "station-dots",
@@ -251,7 +256,7 @@ export default function StationMap(props: StationMapProps) {
     // Attribution always visible – on phones at the top, as the bottom sheet covers the bottom.
     const narrow = container.clientWidth < 768;
     map.addControl(new AttributionControl({ compact: false }), narrow ? "top-right" : "bottom-right");
-    map.on("style.load", () => addOverlay(map, dataRef.current));
+    map.on("style.load", () => addOverlay(map, dataRef.current, styleDarkRef.current));
     map.on("click", "station-dots", (event) => {
       const id = event.features?.[0]?.properties?.id;
       if (typeof id === "string") onSelectRef.current(id);
@@ -332,7 +337,9 @@ export default function StationMap(props: StationMapProps) {
         pins.set(station.id, pin);
       }
       const label = pinLabel(station, price, cheapest);
-      pin.button.textContent = `${cheapest ? "★ " : ""}${price === null ? "–" : formatPriceNumber(price)}`;
+      // Static icon markup plus a formatted number only – no user-provided text.
+      const icon = cheapest ? STAR_SVG : price !== null && !isPlausiblePrice(price) ? WARNING_SVG : "";
+      pin.button.innerHTML = `${icon}<span>${price === null ? "–" : formatPriceNumber(price)}</span>`;
       pin.button.dataset.tier = String(priceTier(price, range) ?? "none");
       pin.button.dataset.cheapest = String(cheapest);
       pin.button.dataset.selected = String(isSelected);
