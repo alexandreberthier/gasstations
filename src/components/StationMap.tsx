@@ -68,8 +68,8 @@ const AUSTRIA_BOUNDS: [[number, number], [number, number]] = [
 ];
 /** Price pins only for the cheapest few (plus the selected one) – the rest are dots. */
 const PIN_COUNT = { narrow: 5, wide: 8 } as const;
-/** Same ramp as --map-tier-* in globals.css (cheapest = darkest). */
-const TIER_COLORS = ["#7c2d12", "#9a3412", "#c2410c", "#ea580c", "#fb923c"] as const;
+/** Same ramp as --map-tier-* in globals.css (cheapest = light orange … most expensive = dark red). */
+const TIER_COLORS = ["#fb923c", "#ea580c", "#dc2626", "#b91c1c", "#7f1d1d"] as const;
 const NO_PRICE_COLOR = "#a1a1aa";
 /** "You are here" in the familiar map blue – deliberately not the orange accent. */
 const ORIGIN_COLOR = "#2563eb";

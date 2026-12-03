@@ -253,9 +253,11 @@ PLZ → Koordinate ohne Nominatim.
   2.5.3). E2E prüft mit axe (`@axe-core/playwright`, WCAG 2.1 A/AA) hell und dunkel; keine
   Verstöße "serious"/"critical" erlaubt (nur die WebGL-Kartenfläche ist ausgenommen).
 - **Farben zentral:** `--ink*` und `--color-brand-*` in `globals.css`; Preisskala separat
-  (`--tier-*`, `--map-tier-*`): orange Ordinalskala, mit dem Dataviz-Validator geprüft –
-  hell `#7c2d12 #9a3412 #c2410c #ea580c #fb923c`, dunkel `#c2410c #ea580c #fb923c #fdba74
-  #fed7aa` (günstig zuerst), Textfarbe je Stufe ≥ 4,5:1.
+  (`--tier-*`, `--map-tier-*`): warme Ordinalskala **hell = günstig → dunkelrot = teuer**
+  (Nutzerwunsch 2026-12-03), mit dem Dataviz-Validator geprüft – hell `#fb923c #ea580c
+  #dc2626 #b91c1c #7f1d1d`, dunkel `#fdba74 #fb923c #ea580c #dc2626 #b91c1c` (günstig
+  zuerst; dunkleres Rot verschwände auf dem dunklen Grund), Textfarbe je Stufe ≥ 4,5:1.
+  Die günstigste Station bleibt trotz heller Farbe hervorgehoben (Stern, größer, Rahmen).
 - **"Lohnt sich der Umweg?"** (`lib/detour.ts`): Vergleich mit der nächstgelegenen Tankstelle
   mit veröffentlichtem Preis. Netto-Ersparnis = Preisvorteil × 50 l − Sprit für die
   Mehrstrecke (Hin- und Rückfahrt ab Suchort, Straße ≈ 1,3 × Luftlinie, 7 l/100 km).
@@ -274,8 +276,8 @@ PLZ → Koordinate ohne Nominatim.
 - Karte: Punkte (GPU-Layer) für alle Stationen mit Preis, Preis-Pins (HTML-Buttons, per
   Tastatur bedienbar) nur für die günstigsten 8 (mobil 5) + die ausgewählte. Beschriftung
   deutsch (`name:de`), Stil folgt dem Dark Mode.
-- Preisfarben: einfarbige Ordinalskala (5 Stufen, günstig = dunkel/kräftig), siehe
-  Design-Richtung B. Kein Rot/Grün (für Status reserviert). Preis steht immer als Text im Pin.
+- Preisfarben: warme Ordinalskala (5 Stufen, günstig = hell, teuer = dunkelrot), siehe
+  "Farben zentral". Preis steht immer als Text im Pin, Farbe ist nie die einzige Info.
 - Mobil: Karte + Bottom-Sheet (peek/halb/voll, Griff ist ein Button → per Tastatur
   bedienbar). Ab `md`: Seitenleiste. Eine einzige DOM-Instanz der Liste (CSS-Grid).
 - Next.js 16 erlaubt nur einen `next dev` pro Projektordner – vor `pnpm test:e2e` einen

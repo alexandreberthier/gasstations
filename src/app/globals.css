@@ -5,7 +5,8 @@
  * graphite for primary actions (ink), orange as the only accent (brand),
  * neutral greys elsewhere; "you are here" stays map-blue.
  *
- * Price tiers: one-hue (orange) ordinal ramp, cheapest = darkest/most saturated.
+ * Price tiers: warm ordinal ramp, cheapest = light orange … most expensive = dark red
+ * (user request 2026-12-03: "heller = günstiger, dunkelrot = teuerste").
  * Validated with the dataviz palette validator (light on #ffffff, dark on
  * #0a0a0a); text ink per step chosen for >= 4.5:1. Price is always text too.
  */
@@ -19,30 +20,30 @@
   --ink-hover: #3f3f46;
   --on-ink: #ffffff;
 
-  --tier-0: #7c2d12;
-  --tier-1: #9a3412;
-  --tier-2: #c2410c;
-  --tier-3: #ea580c;
-  --tier-4: #fb923c;
-  --tier-0-ink: #ffffff;
-  --tier-1-ink: #ffffff;
+  --tier-0: #fb923c;
+  --tier-1: #ea580c;
+  --tier-2: #dc2626;
+  --tier-3: #b91c1c;
+  --tier-4: #7f1d1d;
+  --tier-0-ink: #1c1917;
+  --tier-1-ink: #1c1917;
   --tier-2-ink: #ffffff;
-  --tier-3-ink: #1c1917;
-  --tier-4-ink: #1c1917;
+  --tier-3-ink: #ffffff;
+  --tier-4-ink: #ffffff;
   --tier-none: #e4e4e7;
   --tier-none-ink: #3f3f46;
 
   /* Map pins: always the light ramp (validated on white; white pin border). */
-  --map-tier-0: #7c2d12;
-  --map-tier-1: #9a3412;
-  --map-tier-2: #c2410c;
-  --map-tier-3: #ea580c;
-  --map-tier-4: #fb923c;
-  --map-tier-0-ink: #ffffff;
-  --map-tier-1-ink: #ffffff;
+  --map-tier-0: #fb923c;
+  --map-tier-1: #ea580c;
+  --map-tier-2: #dc2626;
+  --map-tier-3: #b91c1c;
+  --map-tier-4: #7f1d1d;
+  --map-tier-0-ink: #1c1917;
+  --map-tier-1-ink: #1c1917;
   --map-tier-2-ink: #ffffff;
-  --map-tier-3-ink: #1c1917;
-  --map-tier-4-ink: #1c1917;
+  --map-tier-3-ink: #ffffff;
+  --map-tier-4-ink: #ffffff;
   --map-tier-none: #e4e4e7;
   --map-tier-none-ink: #3f3f46;
   --map-selected: #18181b;
@@ -85,16 +86,16 @@
     --ink-hover: #d4d4d8;
     --on-ink: #18181b;
 
-    --tier-0: #c2410c;
-    --tier-1: #ea580c;
-    --tier-2: #fb923c;
-    --tier-3: #fdba74;
-    --tier-4: #fed7aa;
-    --tier-0-ink: #ffffff;
+    --tier-0: #fdba74;
+    --tier-1: #fb923c;
+    --tier-2: #ea580c;
+    --tier-3: #dc2626;
+    --tier-4: #b91c1c;
+    --tier-0-ink: #1c1917;
     --tier-1-ink: #1c1917;
     --tier-2-ink: #1c1917;
-    --tier-3-ink: #1c1917;
-    --tier-4-ink: #1c1917;
+    --tier-3-ink: #ffffff;
+    --tier-4-ink: #ffffff;
     --tier-none: #3f3f46;
     --tier-none-ink: #e4e4e7;
 
