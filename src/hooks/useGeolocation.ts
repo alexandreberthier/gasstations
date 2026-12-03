@@ -25,10 +25,12 @@ const OPTIONS: PositionOptions = {
 };
 
 /**
- * Browser geolocation. Asks once on mount (if `auto`), `request()` asks again.
+ * Browser geolocation. Asks once on mount (if `auto` – or a predicate
+ * evaluated at mount returns true), `request()` asks again.
  * Never blocks: callers fall back to a default location on any failure.
+ * Pass a stable (module-level) predicate, not an inline function.
  */
-export function useGeolocation(auto = true): GeolocationState & { request: () => void } {
+export function useGeolocation(auto: boolean | (() => boolean) = true): GeolocationState & { request: () => void } {
   const [state, setState] = useState<GeolocationState>({
     status: "pending",
     position: null,
@@ -60,7 +62,7 @@ export function useGeolocation(auto = true): GeolocationState & { request: () =>
   }, []);
 
   useEffect(() => {
-    if (!auto) return;
+    if (!(typeof auto === "function" ? auto() : auto)) return;
     // Defer to a task so the initial request does not set state during the effect.
     const id = setTimeout(request, 0);
     return () => clearTimeout(id);

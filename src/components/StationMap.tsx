@@ -43,6 +43,18 @@ export interface StationMapProps {
 // copies the matching version into public/vendor.
 setWorkerUrl(`/vendor/maplibre-gl-worker-${getVersion()}.mjs`);
 
+/** German labels for MapLibre's own controls (screen readers, tooltips). */
+const MAP_LOCALE: Record<string, string> = {
+  "Map.Title": "Karte",
+  "NavigationControl.ZoomIn": "Vergrößern",
+  "NavigationControl.ZoomOut": "Verkleinern",
+  "NavigationControl.ResetBearing": "Nach Norden ausrichten",
+  "AttributionControl.ToggleAttribution": "Quellenangabe ein- oder ausblenden",
+  "AttributionControl.MapFeedback": "Kartenfehler melden",
+  "Marker.Title": "Markierung",
+  "Popup.Close": "Schließen",
+};
+
 /** OpenFreeMap: free vector tiles, no key, no cookies (see AGENTS.md). */
 const STYLE_URL = {
   light: "https://tiles.openfreemap.org/styles/positron",
@@ -247,6 +259,7 @@ export default function StationMap(props: StationMapProps) {
       center: initial.center,
       zoom: initial.zoom,
       attributionControl: false,
+      locale: MAP_LOCALE,
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,

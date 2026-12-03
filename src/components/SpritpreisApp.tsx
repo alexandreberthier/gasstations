@@ -3,12 +3,13 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCurrentMinute } from "@/hooks/useCurrentMinute";
-import { RADIUS_OPTIONS, useFilters, type Filters } from "@/hooks/useFilters";
+import { RADIUS_OPTIONS, urlHasSharedLocation, useFilters, type Filters } from "@/hooks/useFilters";
+import { toSearchParams } from "@/lib/filters";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useRememberedOrigins } from "@/hooks/useRememberedOrigin";
 import { useRegions, useStationSearch } from "@/hooks/useStations";
-import { FUEL_LABELS } from "@/lib/format";
+import { FUEL_LABELS, formatPrice } from "@/lib/format";
 import type { GeocodeResult } from "@/lib/geocode";
 import { resolveOrigin, type Origin } from "@/lib/origin";
 import { nearestPriced } from "@/lib/detour";
@@ -20,6 +21,7 @@ import {
   cheapestStation,
   filterStations,
   partitionByPrice,
+  priceOf,
   sortStations,
   type SortKey,
 } from "@/lib/stations";
@@ -60,9 +62,12 @@ function regionName(regions: readonly Region[] | undefined, id: string | null): 
   return undefined;
 }
 
+/** A shared link with a place must not be overridden by an automatic GPS fix. */
+const shouldAutoLocate = () => !urlHasSharedLocation();
+
 export function SpritpreisApp() {
-  const geo = useGeolocation(true);
-  const { filters, update, reset } = useFilters();
+  const geo = useGeolocation(shouldAutoLocate);
+  const { filters, update, reset, urlLocation, ready } = useFilters();
   const [manualOrigin, setManualOrigin] = useState<Origin | null>(null);
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
   const [focusRequest, setFocusRequest] = useState<string | null>(null);
@@ -74,7 +79,22 @@ export function SpritpreisApp() {
   const now = useCurrentMinute();
 
   const { remembered, remember } = useRememberedOrigins();
-  const { origin, notice: originNotice } = resolveOrigin(geo, manualOrigin, remembered);
+  const urlOrigin = useMemo<Origin | null>(
+    () => (urlLocation ? { point: urlLocation.point, label: urlLocation.label, source: "search", at: 0 } : null),
+    [urlLocation],
+  );
+  const { origin, notice: originNotice } = resolveOrigin(geo, manualOrigin ?? urlOrigin, remembered);
+
+  // Mirror filters (and a searched place – never the GPS position) into the URL for shareable links.
+  const sharedLocation = origin?.source === "search" ? { point: origin.point, label: origin.label } : null;
+  const urlQuery = toSearchParams(filters, sharedLocation).toString();
+  useEffect(() => {
+    if (!ready) return;
+    const target = urlQuery ? `?${urlQuery}` : "";
+    if (window.location.search !== target) {
+      window.history.replaceState(null, "", `${window.location.pathname}${target}`);
+    }
+  }, [ready, urlQuery]);
 
   // Remember GPS / searched locations on the device for a fast next start.
   const originKey = origin ? `${origin.source}|${origin.point.lat}|${origin.point.lng}` : null;
@@ -194,6 +214,17 @@ export function SpritpreisApp() {
     ? `${priced.length} ${priced.length === 1 ? "Preis" : "Preise"}${unpriced.length > 0 ? ` · ${unpriced.length} ohne` : ""}`
     : "Tankstellen";
   const nextRadius = RADIUS_OPTIONS.find((km) => km > filters.radiusKm);
+  const cheapestPrice = cheapest ? priceOf(cheapest, fuel) : null;
+  const announcement =
+    filters.mode === "radius" && !origin
+      ? "Standort wird ermittelt."
+      : search.isError
+        ? `Preise konnten nicht geladen werden: ${search.error.message}`
+        : search.isSuccess && !search.isPlaceholderData
+          ? cheapest && cheapestPrice !== null
+            ? `${priced.length} Tankstellen mit Preis gefunden. Günstigster ${FUEL_LABELS[fuel]}: ${formatPrice(cheapestPrice)} bei ${cheapest.name}.`
+            : "Keine Tankstelle mit veröffentlichtem Preis gefunden."
+          : "";
 
   let results;
   if (filters.mode === "radius" && !origin) {
@@ -341,17 +372,24 @@ export function SpritpreisApp() {
       type="button"
       onClick={locateMe}
       disabled={geo.status === "requesting"}
-      aria-label={geo.status === "requesting" ? "Standort wird ermittelt" : "Meinen Standort verwenden"}
       className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-ink px-3 text-sm font-semibold text-on-ink hover:bg-ink-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60 md:min-h-9"
     >
       <LocateIcon size={20} className={geo.status === "requesting" ? "animate-pulse" : undefined} />
-      <span className="hidden md:inline">{geo.status === "requesting" ? "Suche Standort …" : "Mein Standort"}</span>
+      {/* Visible text is the accessible name (WCAG 2.5.3); on phones it is screen-reader only. */}
+      <span className="sr-only md:not-sr-only">{geo.status === "requesting" ? "Suche Standort …" : "Mein Standort"}</span>
     </button>
   );
 
   return (
     <div className="grid h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[minmax(360px,420px)_1fr]">
       <header className="relative z-20 col-start-1 row-start-1 space-y-2 border-b border-zinc-200 bg-white px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:space-y-2.5 md:pt-3 dark:border-zinc-800 dark:bg-zinc-950">
+        <a
+          href="#ergebnisse"
+          onClick={() => setSheet((s) => (s === "peek" ? "half" : s))}
+          className="sr-only rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-on-ink focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"
+        >
+          Zu den Ergebnissen springen
+        </a>
         {/* Desktop: title row with location button and the search mode switch */}
         <div className="hidden items-center gap-2 md:flex">
           <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight">
@@ -404,7 +442,7 @@ export function SpritpreisApp() {
         <div className="pointer-events-none absolute top-2 right-2 z-10 hidden sm:block">
           <PriceLegend />
         </div>
-        {filters.mode === "radius" && locating && origin?.source !== "gps" && (
+        {filters.mode === "radius" && locating && (!origin || origin.source === "remembered") && (
           <div
             role="status"
             className="pointer-events-none absolute top-12 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white/95 px-3 py-1.5 text-sm font-medium whitespace-nowrap shadow md:top-3 dark:bg-zinc-900/95"
@@ -437,6 +475,10 @@ export function SpritpreisApp() {
           />
         }
       >
+        <div id="ergebnisse" tabIndex={-1} className="outline-none" />
+        <p className="sr-only" aria-live="polite">
+          {announcement}
+        </p>
         <NoticeList notices={notices} />
         {selectedStation ? (
           <StationDetail

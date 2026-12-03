@@ -238,6 +238,20 @@ PLZ → Koordinate ohne Nominatim.
   Günstigste-Markierung, aktive Filter, Fokusrahmen), sonst Grautöne; "Dein Standort" in
   Karten-Blau. Schrift Inter (`next/font`, selbst gehostet). Icons als SVG
   (`components/icons.tsx`), keine Emojis/Symbolzeichen (rendern je Plattform anders).
+- **Filter merken / teilbare Links** (Schritt 5, `lib/filters.ts`): URL mit deutschen,
+  kurzen Schlüsseln, nur Abweichungen vom Standard:
+  `?sorte=diesel&umkreis=5&offen=1&marken=BP,Shell&sort=entfernung&region=at-bl-9`, dazu
+  ein **gesuchter** Ort als `ort=…&lat=…&lng=…` – der GPS-Standort kommt **nie** in die URL
+  (Teilen würde den Aufenthaltsort verraten). Start: URL > localStorage
+  (`spritpreis:filters`, nur Nutzeränderungen) > Standard. Ungültige Werte werden ignoriert.
+  Links mit Ort starten ohne automatische GPS-Abfrage. URL wird per
+  `history.replaceState` erst nach dem Lesen geschrieben (sonst überschreibt die
+  Hydration einen geteilten Link).
+- **Barrierefreiheit** (Schritt 5): Sprunglink "Zu den Ergebnissen springen" (öffnet mobil
+  das Sheet), `aria-live`-Ansage des Ergebnisses (Anzahl, günstigster Preis), deutsche
+  Beschriftungen der MapLibre-Bedienelemente, sichtbarer Text = zugänglicher Name (WCAG
+  2.5.3). E2E prüft mit axe (`@axe-core/playwright`, WCAG 2.1 A/AA) hell und dunkel; keine
+  Verstöße "serious"/"critical" erlaubt (nur die WebGL-Kartenfläche ist ausgenommen).
 - **Farben zentral:** `--ink*` und `--color-brand-*` in `globals.css`; Preisskala separat
   (`--tier-*`, `--map-tier-*`): orange Ordinalskala, mit dem Dataviz-Validator geprüft –
   hell `#7c2d12 #9a3412 #c2410c #ea580c #fb923c`, dunkel `#c2410c #ea580c #fb923c #fdba74
