@@ -3,76 +3,96 @@
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
 import { useCurrentMinute } from "@/hooks/useCurrentMinute";
-import { RADIUS_OPTIONS, useFilters } from "@/hooks/useFilters";
+import { RADIUS_OPTIONS, useFilters, type Filters } from "@/hooks/useFilters";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useStationSearch } from "@/hooks/useStations";
-import { FUEL_LABELS, formatClock, formatDistance } from "@/lib/format";
+import { useRegions, useStationSearch } from "@/hooks/useStations";
+import { FUEL_LABELS } from "@/lib/format";
 import type { GeocodeResult } from "@/lib/geocode";
 import { resolveOrigin, type Origin } from "@/lib/origin";
-import { priceRange, priceTier, type PriceRange } from "@/lib/price-tiers";
-import type { FuelType, Station } from "@/lib/providers/types";
+import { priceStats } from "@/lib/price-stats";
+import { priceRange } from "@/lib/price-tiers";
+import type { Region, Station } from "@/lib/providers/types";
 import {
   availableBrands,
   cheapestStation,
   filterStations,
-  priceOf,
+  partitionByPrice,
   sortStations,
   type SortKey,
 } from "@/lib/stations";
 import { BottomSheet, type SheetState } from "./BottomSheet";
-import { FilterBar } from "./FilterBar";
+import { FilterChips, MODE_OPTIONS, Segmented } from "./FilterBar";
 import { LocationSearch } from "./LocationSearch";
-import { OpenState } from "./OpenState";
-import { PriceBadge } from "./PriceBadge";
 import { PriceLegend } from "./PriceLegend";
+import { RegionPicker } from "./RegionPicker";
 import { StationDetail } from "./StationDetail";
 import { StationList } from "./StationList";
 import { LoadingList, MessagePanel, NoticeList } from "./StatusViews";
+import { CompactStation, SummaryCard } from "./SummaryCard";
 
-// Leaflet touches `window` on import: client-only.
+// MapLibre needs `window`/WebGL: client-only.
 const StationMap = dynamic(() => import("./StationMap"), {
   ssr: false,
   loading: () => <div className="h-full w-full bg-zinc-100 dark:bg-zinc-900" aria-hidden="true" />,
 });
 
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+const SORT_OPTIONS = [
   { value: "price", label: "Preis" },
   { value: "distance", label: "Entfernung" },
-];
+] as const satisfies readonly { value: SortKey; label: string }[];
+
+/** Filter changes that start a new search close the detail view. */
+const NEW_SEARCH_KEYS: readonly (keyof Filters)[] = ["mode", "radiusKm", "regionId"];
+
+function regionName(regions: readonly Region[] | undefined, id: string | null): string | undefined {
+  for (const state of regions ?? []) {
+    if (state.id === id) return state.name;
+    const district = state.children.find((d) => d.id === id);
+    if (district) return district.name;
+  }
+  return undefined;
+}
 
 export function SpritpreisApp() {
   const geo = useGeolocation(true);
   const { filters, update, reset } = useFilters();
   const [manualOrigin, setManualOrigin] = useState<Origin | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [detailStation, setDetailStation] = useState<Station | null>(null);
-  const [sheet, setSheet] = useState<SheetState>("peek");
+  const [selectedStation, setSelectedStation] = useState<Station | null>(null);
+  const [focusRequest, setFocusRequest] = useState<string | null>(null);
+  const [showUnpriced, setShowUnpriced] = useState(false);
+  const [sheet, setSheet] = useState<SheetState>("half");
   const [sheetHeight, setSheetHeight] = useState(0);
   const isDesktop = useMediaQuery("(min-width: 768px)");
+  const dark = useMediaQuery("(prefers-color-scheme: dark)");
   const now = useCurrentMinute();
 
   const { origin, notice: originNotice } = resolveOrigin(geo, manualOrigin);
   const search = useStationSearch(filters, origin?.point ?? null);
+  const regions = useRegions(filters.mode === "region");
   const { fuel } = filters;
 
   const allStations = useMemo(() => search.data?.stations ?? [], [search.data]);
   const brands = useMemo(() => availableBrands(allStations), [allStations]);
-  const hasDistances = allStations.some((s) => s.distanceKm !== undefined);
-  const sortBy: SortKey = hasDistances ? filters.sortBy : "price";
-  const stations = useMemo(
-    () =>
-      sortStations(
-        filterStations(allStations, { openOnly: filters.openOnly, brands: filters.brands }),
-        fuel,
-        sortBy,
-      ),
-    [allStations, filters.openOnly, filters.brands, fuel, sortBy],
+  const visible = useMemo(
+    () => filterStations(allStations, { openOnly: filters.openOnly, brands: filters.brands }),
+    [allStations, filters.openOnly, filters.brands],
   );
-  const range = useMemo(() => priceRange(stations, fuel), [stations, fuel]);
-  const cheapest = useMemo(() => cheapestStation(stations, fuel), [stations, fuel]);
-  const selected = stations.find((s) => s.id === selectedId);
-  const peekStation = selected ?? cheapest ?? stations[0];
+  const hasDistances = visible.some((s) => s.distanceKm !== undefined);
+  const sortBy: SortKey = hasDistances ? filters.sortBy : "price";
+  const { priced, unpriced } = useMemo(() => {
+    const parts = partitionByPrice(visible, fuel);
+    return { priced: sortStations(parts.priced, fuel, sortBy), unpriced: sortStations(parts.unpriced, fuel, "distance") };
+  }, [visible, fuel, sortBy]);
+  const range = useMemo(() => priceRange(priced, fuel), [priced, fuel]);
+  const cheapest = useMemo(() => cheapestStation(priced, fuel), [priced, fuel]);
+  const stats = useMemo(() => priceStats(priced, fuel), [priced, fuel]);
+
+  const mapStations = useMemo(() => {
+    if (showUnpriced) return [...priced, ...unpriced];
+    const extra = selectedStation && unpriced.some((s) => s.id === selectedStation.id) ? [selectedStation] : [];
+    return [...priced, ...extra];
+  }, [priced, unpriced, showUnpriced, selectedStation]);
 
   const searchKey = [
     filters.mode,
@@ -84,43 +104,60 @@ export function SpritpreisApp() {
   ].join("|");
   const fitKey = search.isSuccess && !search.isPlaceholderData ? searchKey : null;
 
-  const selectStation = useCallback((id: string) => {
-    setSelectedId(id);
-    // Mobile: a full-height list hides the map – drop to peek to show the marker.
-    setSheet((s) => (s === "full" ? "peek" : s));
-  }, []);
-  const openDetails = useCallback(
-    (id: string) => setDetailStation(stations.find((s) => s.id === id) ?? null),
-    [stations],
+  const scopeLabel =
+    filters.mode === "radius"
+      ? `im Umkreis von ${filters.radiusKm} km`
+      : `in ${regionName(regions.data?.regions, filters.regionId) ?? "der Region"}`;
+
+  const openStation = useCallback(
+    (id: string) => {
+      const station = visible.find((s) => s.id === id);
+      if (!station) return;
+      setSelectedStation(station);
+      setSheet((s) => (s === "peek" ? "half" : s));
+    },
+    [visible],
   );
-  const chooseLocation = (result: GeocodeResult) =>
-    setManualOrigin({
-      point: { lat: result.lat, lng: result.lng },
-      label: result.label,
-      source: "search",
-      at: Date.now(),
-    });
+  const closeDetail = () => {
+    setFocusRequest(selectedStation?.id ?? null);
+    setSelectedStation(null);
+  };
+  /** A new search drops the open detail view and any pending focus return. */
+  const startNewSearch = () => {
+    setSelectedStation(null);
+    setFocusRequest(null);
+  };
+  const updateFilters = (patch: Partial<Filters>) => {
+    update(patch);
+    if (NEW_SEARCH_KEYS.some((key) => key in patch)) startNewSearch();
+  };
+  const chooseLocation = (result: GeocodeResult) => {
+    startNewSearch();
+    setManualOrigin({ point: { lat: result.lat, lng: result.lng }, label: result.label, source: "search", at: Date.now() });
+  };
+  const locateMe = () => {
+    startNewSearch();
+    geo.request();
+  };
 
   const notices = [
     ...(originNotice ? [originNotice] : []),
     ...(search.data?.issues ?? []).filter((i) => i.code !== "bad-request"),
   ];
-  const countLabel =
-    search.isSuccess && stations.length > 0
-      ? `${stations.length} Tankstelle${stations.length === 1 ? "" : "n"} · ${FUEL_LABELS[fuel]}`
-      : "Tankstellen";
-
+  const countLabel = search.isSuccess
+    ? `${priced.length} Preise${unpriced.length > 0 ? ` · ${unpriced.length} ohne` : ""}`
+    : "Tankstellen";
   const nextRadius = RADIUS_OPTIONS.find((km) => km > filters.radiusKm);
 
-  let content;
+  let results;
   if (filters.mode === "radius" && !origin) {
-    content = <LoadingList label="Standort wird ermittelt … Du kannst auch oben eine Adresse oder PLZ eingeben." />;
+    results = <LoadingList label="Standort wird ermittelt … Du kannst oben auch eine Adresse oder PLZ eingeben." />;
   } else if (filters.mode === "region" && !filters.regionId) {
-    content = <MessagePanel title="Region wählen">Wähle oben ein Bundesland und optional einen Bezirk.</MessagePanel>;
+    results = <MessagePanel title="Region wählen">Wähle oben ein Bundesland und optional einen Bezirk.</MessagePanel>;
   } else if (search.isPending) {
-    content = <LoadingList />;
+    results = <LoadingList />;
   } else if (search.isError) {
-    content = (
+    results = (
       <MessagePanel
         tone="error"
         title="Preise konnten nicht geladen werden"
@@ -131,7 +168,7 @@ export function SpritpreisApp() {
     );
   } else if (allStations.length === 0) {
     const outside = search.data?.issues.some((i) => i.code === "outside-coverage");
-    content = (
+    results = (
       <MessagePanel
         title={
           filters.mode === "radius"
@@ -140,211 +177,188 @@ export function SpritpreisApp() {
         }
         action={
           filters.mode === "radius" && nextRadius && !outside
-            ? { label: `Umkreis auf ${nextRadius} km erweitern`, onClick: () => update({ radiusKm: nextRadius }) }
+            ? { label: `Umkreis auf ${nextRadius} km erweitern`, onClick: () => updateFilters({ radiusKm: nextRadius }) }
             : undefined
         }
       >
-        {outside
-          ? "Die App deckt derzeit nur Österreich ab."
-          : `Für ${FUEL_LABELS[fuel]} wurden hier keine Tankstellen gemeldet. Die App deckt derzeit nur Österreich ab.`}
+        Die App deckt derzeit nur Österreich ab.
       </MessagePanel>
     );
-  } else if (stations.length === 0) {
-    content = (
+  } else if (visible.length === 0) {
+    results = (
       <MessagePanel
         title="Keine Tankstelle passt zu den Filtern"
-        action={{ label: "Filter zurücksetzen", onClick: () => update({ brands: [], openOnly: false }) }}
+        action={{ label: "Filter zurücksetzen", onClick: () => updateFilters({ brands: [], openOnly: false }) }}
       >
         {allStations.length} Tankstellen sind durch „Nur geöffnete“ oder die Markenauswahl ausgeblendet.
       </MessagePanel>
     );
   } else {
-    content = (
-      <StationList
-        stations={stations}
-        fuel={fuel}
-        range={range}
-        cheapestId={cheapest?.id}
-        selectedId={selected?.id ?? null}
-        onSelect={selectStation}
-        onOpenDetails={openDetails}
-        now={now}
-      />
+    results = (
+      <>
+        <SummaryCard
+          cheapest={cheapest}
+          stats={stats}
+          fuel={fuel}
+          scopeLabel={scopeLabel}
+          pricesAsOf={search.data?.pricesAsOf ?? null}
+          refreshing={search.isFetching}
+          now={now}
+          onOpenDetails={openStation}
+        />
+        {priced.length > 0 && (
+          <section aria-labelledby="price-list-heading">
+            <div className="sticky top-0 z-10 flex items-center gap-2 border-y border-zinc-200 bg-white/95 px-4 py-2 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
+              <h2 id="price-list-heading" className="font-semibold">
+                Alle Preise <span className="font-normal text-zinc-600 dark:text-zinc-400">({priced.length})</span>
+              </h2>
+              {hasDistances && (
+                <div className="ml-auto text-xs">
+                  <Segmented
+                    legend="Sortierung"
+                    value={sortBy}
+                    options={SORT_OPTIONS}
+                    onChange={(value) => update({ sortBy: value })}
+                  />
+                </div>
+              )}
+            </div>
+            <StationList
+              stations={priced}
+              fuel={fuel}
+              range={range}
+              cheapestId={cheapest?.id}
+              selectedId={null}
+              focusId={focusRequest}
+              onOpen={openStation}
+              label={`Tankstellen mit ${FUEL_LABELS[fuel]}-Preis`}
+            />
+          </section>
+        )}
+        {unpriced.length > 0 && (
+          <section aria-label="Tankstellen ohne veröffentlichten Preis" className="border-t border-zinc-200 dark:border-zinc-800">
+            <button
+              type="button"
+              aria-expanded={showUnpriced}
+              onClick={() => setShowUnpriced((v) => !v)}
+              className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:text-zinc-300 dark:hover:bg-zinc-900"
+            >
+              <span aria-hidden="true">{showUnpriced ? "▾" : "▸"}</span>
+              {unpriced.length} weitere Tankstelle{unpriced.length === 1 ? "" : "n"} ohne veröffentlichten Preis
+            </button>
+            {showUnpriced && (
+              <StationList
+                stations={unpriced}
+                fuel={fuel}
+                range={range}
+                cheapestId={undefined}
+                selectedId={null}
+                focusId={focusRequest}
+                onOpen={openStation}
+                label="Tankstellen ohne veröffentlichten Preis"
+              />
+            )}
+          </section>
+        )}
+      </>
     );
   }
 
   return (
-    <div className="grid h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[minmax(340px,420px)_1fr]">
-      {/* Header: title, location, filters (mobile: top bar; desktop: top of sidebar) */}
-      <header className="relative z-20 col-start-1 row-start-1 space-y-2 border-b border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="grid h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[minmax(360px,420px)_1fr]">
+      <header className="relative z-20 col-start-1 row-start-1 space-y-2.5 border-b border-zinc-200 bg-white px-3 pt-3 pb-2 dark:border-zinc-800 dark:bg-zinc-950">
         <div className="flex items-center gap-2">
-          <h1 className="text-lg font-bold">
+          <h1 className="text-lg font-bold tracking-tight">
             <span aria-hidden="true">⛽ </span>Spritpreis-Finder
           </h1>
           <button
             type="button"
-            onClick={geo.request}
+            onClick={locateMe}
             disabled={geo.status === "requesting"}
-            className="ml-auto rounded-md border border-zinc-300 px-2.5 py-1 text-sm font-medium hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-800"
+            className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3 py-1.5 text-sm font-semibold hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-800"
           >
-            <span aria-hidden="true">◎ </span>
-            {geo.status === "requesting" ? "Standort wird ermittelt …" : "Mein Standort"}
+            <span aria-hidden="true">◎</span>
+            {geo.status === "requesting" ? "Suche Standort …" : "Mein Standort"}
           </button>
         </div>
-        <LocationSearch onSelect={chooseLocation} />
-        {origin && (
-          <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">
-            {filters.mode === "radius" ? "Suche um: " : "Entfernungen ab: "}
-            <span className="font-medium text-zinc-800 dark:text-zinc-200">{origin.label}</span>
-          </p>
+        <Segmented
+          legend="Suchmodus"
+          value={filters.mode}
+          options={MODE_OPTIONS}
+          onChange={(mode) => updateFilters({ mode })}
+          stretch
+        />
+        {filters.mode === "radius" ? (
+          <LocationSearch onSelect={chooseLocation} currentLabel={origin?.label} />
+        ) : (
+          <RegionPicker regionId={filters.regionId} onChange={(regionId) => updateFilters({ regionId })} />
         )}
-        <FilterBar filters={filters} onChange={update} availableBrands={brands} />
+        <FilterChips filters={filters} onChange={updateFilters} availableBrands={brands} />
       </header>
 
-      {/* Map */}
       <div className="relative isolate col-start-1 row-start-2 md:col-start-2 md:row-span-2 md:row-start-1">
         <StationMap
-          stations={stations}
+          stations={mapStations}
           fuel={fuel}
           range={range}
           cheapestId={cheapest?.id}
-          selectedId={selected?.id ?? null}
-          onSelect={selectStation}
+          selectedId={selectedStation?.id ?? null}
+          onSelect={openStation}
           origin={origin?.point ?? null}
           radiusKm={filters.mode === "radius" ? filters.radiusKm : undefined}
           fitIncludesOrigin={filters.mode === "radius"}
           fitKey={fitKey}
           bottomInset={isDesktop ? 0 : sheetHeight}
+          dark={dark}
         />
-        <div className="pointer-events-none absolute left-14 top-2 z-[1000] md:left-auto md:right-2">
+        <div className="pointer-events-none absolute top-2 right-2 z-10">
           <PriceLegend />
         </div>
       </div>
 
-      {/* Results: bottom sheet on mobile, sidebar list on desktop */}
       <BottomSheet
         state={sheet}
         onStateChange={setSheet}
         label={countLabel}
         onHeightChange={setSheetHeight}
-        scrollKey={searchKey}
+        scrollKey={`${searchKey}|${selectedStation?.id ?? "list"}`}
         className="relative z-10 col-start-1 row-start-2 self-end md:self-stretch md:border-r md:border-zinc-200 md:dark:border-zinc-800"
         peek={
-          <PeekCard
-            station={peekStation}
-            isCheapest={peekStation !== undefined && peekStation.id === cheapest?.id}
+          <CompactStation
+            station={selectedStation ?? cheapest}
             fuel={fuel}
-            range={range}
-            now={now}
-            loading={search.isPending || (filters.mode === "radius" && !origin)}
-            error={search.isError ? search.error.message : null}
-            onOpenDetails={openDetails}
+            label={
+              selectedStation
+                ? "Ausgewählt"
+                : search.isPending
+                  ? "Preise werden geladen …"
+                  : `Günstigster ${FUEL_LABELS[fuel]}`
+            }
+            onOpenDetails={openStation}
           />
         }
       >
-        <section aria-labelledby="results-heading" className="flex flex-col">
-          <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-zinc-200 bg-white px-4 py-2 dark:border-zinc-800 dark:bg-zinc-950">
-            <h2 id="results-heading" className="font-semibold">
-              {countLabel}
-            </h2>
-            {search.data?.pricesAsOf && (
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                Preise Stand: {formatClock(search.data.pricesAsOf)}
-                {search.isFetching && " · wird aktualisiert …"}
-              </p>
-            )}
-            <fieldset className="ml-auto flex items-center gap-1 text-xs" disabled={!hasDistances}>
-              <legend className="sr-only">Sortierung</legend>
-              <span aria-hidden="true">Sortieren:</span>
-              {SORT_OPTIONS.map((option) => (
-                <label
-                  key={option.value}
-                  className="cursor-pointer rounded px-1.5 py-0.5 has-[:checked]:bg-zinc-200 has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue-600 dark:has-[:checked]:bg-zinc-700"
-                >
-                  <input
-                    type="radio"
-                    name="sort"
-                    value={option.value}
-                    checked={sortBy === option.value}
-                    onChange={() => update({ sortBy: option.value })}
-                    className="sr-only"
-                  />
-                  {option.label}
-                </label>
-              ))}
-            </fieldset>
-          </div>
-          <NoticeList notices={notices} />
-          <div>{content}</div>
-          <footer className="space-y-1 border-t border-zinc-200 px-4 py-3 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-            <p>Entfernungen sind Luftlinie. Nicht für jede Tankstelle meldet die E-Control einen Preis – diese sind mit „kein Preis gemeldet“ markiert.</p>
-            <p>
-              Preisdaten:{" "}
-              <a href="https://www.e-control.at/spritpreisrechner" className="underline" target="_blank" rel="noopener noreferrer">
-                E-Control Spritpreisrechner
-              </a>
-              {" · "}
-              <button type="button" onClick={reset} className="underline">
-                Filter zurücksetzen
-              </button>
-            </p>
-          </footer>
-        </section>
+        <NoticeList notices={notices} />
+        {selectedStation ? (
+          <StationDetail station={selectedStation} fuel={fuel} origin={origin?.point ?? null} now={now} onBack={closeDetail} />
+        ) : (
+          results
+        )}
+        <footer className="mt-auto space-y-1 border-t border-zinc-200 px-4 py-3 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+          <p>
+            Preisdaten:{" "}
+            <a href="https://www.e-control.at/spritpreisrechner" className="underline" target="_blank" rel="noopener noreferrer">
+              E-Control Spritpreisrechner
+            </a>
+            {" · "}Karte: OpenFreeMap, © OpenMapTiles, © OpenStreetMap-Mitwirkende
+          </p>
+          <p>
+            <button type="button" onClick={reset} className="underline">
+              Filter zurücksetzen
+            </button>
+          </p>
+        </footer>
       </BottomSheet>
-
-      <StationDetail
-        station={detailStation}
-        origin={origin?.point ?? null}
-        now={now}
-        onClose={() => setDetailStation(null)}
-      />
-    </div>
-  );
-}
-
-function PeekCard({
-  station,
-  isCheapest,
-  fuel,
-  range,
-  now,
-  loading,
-  error,
-  onOpenDetails,
-}: {
-  station: Station | undefined;
-  isCheapest: boolean;
-  fuel: FuelType;
-  range: PriceRange | null;
-  now: number | null;
-  loading: boolean;
-  error: string | null;
-  onOpenDetails: (id: string) => void;
-}) {
-  if (error) return <p className="px-4 text-sm text-red-700 dark:text-red-400">{error}</p>;
-  if (loading) return <p className="px-4 text-sm text-zinc-600 dark:text-zinc-400">Preise werden geladen …</p>;
-  if (!station) return <p className="px-4 text-sm text-zinc-600 dark:text-zinc-400">Keine Tankstellen gefunden.</p>;
-  const price = priceOf(station, fuel);
-  return (
-    <div className="flex items-center gap-3 px-4">
-      <PriceBadge price={price} tier={priceTier(price, range)} size="lg" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">
-          {isCheapest && <span className="text-emerald-700 dark:text-emerald-400">★ Günstigste: </span>}
-          {station.name}
-        </p>
-        <p className="truncate text-sm">
-          {station.distanceKm !== undefined && `${formatDistance(station.distanceKm)} Luftlinie · `}
-          <OpenState station={station} now={now} />
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={() => onOpenDetails(station.id)}
-        className="rounded-md bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-      >
-        Details
-      </button>
     </div>
   );
 }

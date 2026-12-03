@@ -128,3 +128,31 @@ export function mergeStationRecords(stations: readonly Station[]): Station[] {
   }
   return [...byId.values()];
 }
+
+const FUEL_ORDER: readonly FuelType[] = ["diesel", "super", "cng"];
+
+/**
+ * Detail view: combines the freshly loaded station (all fuels) with what the
+ * list already knew, so a price shown in the list never turns into
+ * "not published" in the detail view. Prices in a fixed fuel order.
+ */
+export function withKnownPrices(detail: Station | null | undefined, known: Station): Station {
+  const [merged = known] = detail ? mergeStationRecords([detail, known]) : [known];
+  return {
+    ...merged,
+    prices: [...merged.prices].sort((a, b) => FUEL_ORDER.indexOf(a.fuel) - FUEL_ORDER.indexOf(b.fuel)),
+  };
+}
+
+/** Splits into stations with a usable (published, plausible) price and the rest. */
+export function partitionByPrice(
+  stations: readonly Station[],
+  fuel: FuelType,
+): { priced: Station[]; unpriced: Station[] } {
+  const priced: Station[] = [];
+  const unpriced: Station[] = [];
+  for (const station of stations) {
+    (comparablePrice(station, fuel) === null ? unpriced : priced).push(station);
+  }
+  return { priced, unpriced };
+}

@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored third-party files (copied by scripts/copy-maplibre-worker.mjs)
+    "public/vendor/**",
     // Test artifacts
     "coverage/**",
     "playwright-report/**",

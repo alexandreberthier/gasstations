@@ -3,18 +3,21 @@ import { mockApi, VIENNA } from "./mock-api";
 
 test.use({ geolocation: VIENNA, permissions: ["geolocation"] });
 
-test("home page renders stations for the current location", async ({ page }) => {
+test("home page answers 'where is it cheapest' for the current location", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1, name: "Spritpreis-Finder" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
 
-  // Mobile: the list lives in a collapsed bottom sheet – expand it like a user would.
-  const handle = page.getByRole("button", { name: /Liste vergrößern/ });
-  if (await handle.isVisible()) await handle.click();
+  // Summary: cheapest diesel from the Vienna fixture (TMC, 1,939 €).
+  const summary = page.getByRole("region", { name: /Günstigster Diesel im Umkreis von 5 km/ });
+  await expect(summary).toBeVisible();
+  await expect(summary.getByText("1,939 €")).toBeVisible();
+  await expect(summary.getByText("TMC Werkstatt & Tankstelle")).toBeVisible();
 
-  const items = page.getByRole("list", { name: "Tankstellen" }).getByRole("listitem");
-  await expect(items).toHaveCount(10);
-  await expect(page.getByRole("heading", { name: /10 Tankstellen · Diesel/ })).toBeAttached();
+  // The fixture lists 10 stations, 5 of them with a published price.
+  const priced = page.getByRole("list", { name: "Tankstellen mit Diesel-Preis" }).getByRole("listitem");
+  await expect(priced).toHaveCount(5);
+  await expect(page.getByRole("button", { name: /5 weitere Tankstellen ohne veröffentlichten Preis/ })).toBeVisible();
 });

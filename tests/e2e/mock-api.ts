@@ -7,13 +7,20 @@ import type { EcontrolStation } from "@/lib/providers/econtrol.schema";
 
 /*
  * E2E tests never reach external services: /api/* is answered in the browser
- * from recorded E-Control fixtures and map tiles are blocked.
+ * from recorded E-Control fixtures and the OpenFreeMap basemap is replaced by
+ * an empty local style.
  */
 
 export const VIENNA = { latitude: 48.2082, longitude: 16.3738 };
 export const FETCHED_AT = "2026-12-03T08:35:00.000Z";
 
 const FUEL_CODES = { diesel: "DIE", super: "SUP", cng: "GAS" } as const;
+
+const EMPTY_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [{ id: "background", type: "background", paint: { "background-color": "#eeeeee" } }],
+};
 
 function fixture(name: string): EcontrolStation[] {
   return JSON.parse(readFileSync(join(__dirname, "..", "fixtures", "econtrol", name), "utf8")) as EcontrolStation[];
@@ -30,11 +37,13 @@ export function viennaStations(fuel: keyof typeof FUEL_CODES): StationsResponse 
 }
 
 export async function mockApi(page: Page) {
-  await page.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 204 }));
+  await page.route(/tiles\.openfreemap\.org\/styles\//, (route) => route.fulfill({ json: EMPTY_STYLE }));
+  await page.route(/openfreemap\.org|openstreetmap\.org/, (route) => route.fulfill({ status: 204 }));
   await page.route("**/api/stations?*", (route) => {
     const fuel = (new URL(route.request().url()).searchParams.get("fuel") ?? "diesel") as keyof typeof FUEL_CODES;
     return route.fulfill({ json: viennaStations(fuel) });
   });
+  await page.route("**/api/stations/*", (route) => route.fulfill({ json: { station: null, issues: [] } }));
   await page.route("**/api/regions", (route) => route.fulfill({ json: { regions: [], issues: [] } }));
   await page.route("**/api/geocode?*", (route) => route.fulfill({ json: { results: [], issues: [] } }));
 }

@@ -13,111 +13,72 @@ interface StationListProps {
   fuel: FuelType;
   range: PriceRange | null;
   cheapestId: string | undefined;
+  /** Station shown in the detail view (highlighted on return). */
   selectedId: string | null;
-  onSelect: (id: string) => void;
-  onOpenDetails: (id: string) => void;
-  now: number | null;
+  /** Row to focus and scroll to (e.g. after closing the detail view). */
+  focusId: string | null;
+  onOpen: (id: string) => void;
+  label: string;
 }
 
-export function StationList(props: StationListProps) {
-  const { stations, selectedId } = props;
-  const itemRefs = useRef(new Map<string, HTMLLIElement>());
+/** One tap target per station: tap opens the details and highlights it on the map. */
+export function StationList({ stations, fuel, range, cheapestId, selectedId, focusId, onOpen, label }: StationListProps) {
+  const rowRefs = useRef(new Map<string, HTMLButtonElement>());
 
   useEffect(() => {
-    if (!selectedId) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    itemRefs.current.get(selectedId)?.scrollIntoView({
-      block: "nearest",
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
-  }, [selectedId]);
+    if (!focusId) return;
+    const row = rowRefs.current.get(focusId);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest" });
+  }, [focusId]);
 
   return (
-    <ol className="divide-y divide-zinc-200 dark:divide-zinc-800" aria-label="Tankstellen">
-      {stations.map((station, index) => (
-        <li
-          key={station.id}
-          // keep scrolled-to items clear of the sticky list header
-          className="scroll-mt-24"
-          ref={(el) => {
-            if (el) itemRefs.current.set(station.id, el);
-            else itemRefs.current.delete(station.id);
-          }}
-        >
-          <StationListItem {...props} station={station} rank={index + 1} />
-        </li>
-      ))}
+    <ol className="divide-y divide-zinc-100 dark:divide-zinc-800/80" aria-label={label}>
+      {stations.map((station) => {
+        const price = priceOf(station, fuel);
+        const cheapest = station.id === cheapestId;
+        const selected = station.id === selectedId;
+        return (
+          <li key={station.id} className="scroll-mt-24">
+            <button
+              type="button"
+              ref={(el) => {
+                if (el) rowRefs.current.set(station.id, el);
+                else rowRefs.current.delete(station.id);
+              }}
+              onClick={() => onOpen(station.id)}
+              aria-current={selected ? "true" : undefined}
+              className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-zinc-900 ${
+                selected ? "bg-amber-50 dark:bg-amber-950/40" : ""
+              }`}
+            >
+              <span className="w-[5.75rem] shrink-0">
+                <PriceBadge price={price} tier={priceTier(price, range)} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5">
+                  <span className="truncate font-semibold">{station.name}</span>
+                  {cheapest && (
+                    <span className="shrink-0 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100">
+                      <span aria-hidden="true">★ </span>Günstigste
+                    </span>
+                  )}
+                </span>
+                <span className="block truncate text-sm text-zinc-600 dark:text-zinc-400">
+                  {station.distanceKm !== undefined && `${formatDistance(station.distanceKm)} · `}
+                  {station.address}, {station.city}
+                </span>
+                <span className="block text-xs">
+                  <OpenState station={station} now={null} compact />
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-xl text-zinc-400">
+                ›
+              </span>
+            </button>
+          </li>
+        );
+      })}
     </ol>
-  );
-}
-
-interface ItemProps extends StationListProps {
-  station: Station;
-  rank: number;
-}
-
-function StationListItem({
-  station,
-  fuel,
-  range,
-  cheapestId,
-  selectedId,
-  onSelect,
-  onOpenDetails,
-  now,
-}: ItemProps) {
-  const price = priceOf(station, fuel);
-  const selected = station.id === selectedId;
-  const cheapest = station.id === cheapestId;
-  const headingId = `station-${station.id}`;
-
-  return (
-    <article
-      aria-labelledby={headingId}
-      className={`flex items-stretch gap-2 px-3 py-2 transition-colors ${
-        selected ? "bg-amber-50 ring-2 ring-inset ring-amber-500 dark:bg-amber-950/40" : ""
-      }`}
-    >
-      <button
-        type="button"
-        onClick={() => onSelect(station.id)}
-        aria-pressed={selected}
-        className="flex min-w-0 flex-1 items-start gap-3 rounded-md p-1 text-left hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-zinc-900"
-      >
-        <span className="w-[5.5rem] shrink-0 pt-0.5">
-          <PriceBadge price={price} tier={priceTier(price, range)} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2">
-            <span id={headingId} className="truncate font-semibold">
-              {station.name}
-            </span>
-            {cheapest && (
-              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100">
-                <span aria-hidden="true">★ </span>Günstigste
-              </span>
-            )}
-          </span>
-          <span className="block truncate text-sm text-zinc-700 dark:text-zinc-300">
-            {station.address}, {station.postalCode} {station.city}
-          </span>
-          <span className="mt-0.5 block text-sm">
-            {station.distanceKm !== undefined && (
-              <span className="text-zinc-700 dark:text-zinc-300">
-                {formatDistance(station.distanceKm)} Luftlinie ·{" "}
-              </span>
-            )}
-            <OpenState station={station} now={now} />
-          </span>
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={() => onOpenDetails(station.id)}
-        className="self-center rounded-md border border-zinc-300 px-2.5 py-1.5 text-sm font-medium hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-zinc-700 dark:hover:bg-zinc-800"
-      >
-        Details<span className="sr-only"> zu {station.name}</span>
-      </button>
-    </article>
   );
 }

@@ -433,13 +433,34 @@ describe("econtrolProvider.getStation", () => {
       stationId: "at:1476471",
       location: { lat: 48.19633, lng: 16.36464 },
     });
-    expect(mock).toHaveBeenCalledTimes(3);
+    expect(calledUrls(mock, BY_ADDRESS)).toHaveLength(3);
     expect(issues).toEqual([]);
     // Listed for diesel and super, not offered for CNG.
     expect(station?.prices).toEqual([
       { fuel: "diesel", price: 2.054 },
       { fuel: "super", price: 1.684 },
     ]);
+  });
+
+  it("also asks the station's district, whose cheapest stations always carry prices", async () => {
+    // by-address at the station lists it without price; the district list has it with price.
+    const raw = fixture<EcontrolStation[]>("by-address-vienna-DIE.json");
+    const shell = raw.find((s) => s.id === 427017);
+    expect(shell?.prices).toEqual([]);
+    const mock = stubFetch((url) => {
+      if (url.pathname.endsWith(BY_REGION) && url.searchParams.get("fuelType") === "DIE") {
+        return jsonResponse([{ ...shell, prices: [{ fuelType: "DIE", amount: 1.959, label: "Diesel" }] }]);
+      }
+      return econtrolFixtureHandler(url);
+    });
+    const { station } = await econtrolProvider.getStation({
+      stationId: "at:427017",
+      location: { lat: shell?.location.latitude ?? 0, lng: shell?.location.longitude ?? 0 },
+    });
+    const districtCalls = calledUrls(mock, BY_REGION);
+    expect(districtCalls.length).toBe(3);
+    expect(districtCalls.every((u) => u.searchParams.get("type") === "PB")).toBe(true);
+    expect(station?.prices.find((p) => p.fuel === "diesel")?.price).toBe(1.959);
   });
 
   it("returns not-found when the station is in none of the lists", async () => {

@@ -132,7 +132,7 @@ export function BottomSheet({
       <div className={`${state === "peek" ? "block" : "hidden"} min-h-0 flex-1 overflow-hidden md:hidden`}>{peek}</div>
       <div
         ref={scrollRef}
-        className={`${state === "peek" ? "hidden" : "flex"} min-h-0 flex-1 flex-col overflow-y-auto md:flex`}
+        className={`${state === "peek" ? "hidden" : "flex"} min-h-0 flex-1 flex-col overflow-y-auto [overflow-anchor:none] md:flex`}
       >
         {children}
       </div>

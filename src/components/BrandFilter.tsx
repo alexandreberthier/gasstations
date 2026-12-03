@@ -6,10 +6,11 @@ interface BrandFilterProps {
   available: string[];
   selected: string[];
   onChange: (brands: string[]) => void;
+  className?: string;
 }
 
 /** Multi-select via the native popover API (light dismiss and Esc built in). */
-export function BrandFilter({ available, selected, onChange }: BrandFilterProps) {
+export function BrandFilter({ available, selected, onChange, className = "" }: BrandFilterProps) {
   const id = useId();
   const popoverId = `${id}-brands`;
   // Keep selected brands visible even if the current results don't contain them.
@@ -25,9 +26,13 @@ export function BrandFilter({ available, selected, onChange }: BrandFilterProps)
       <button
         type="button"
         popoverTarget={popoverId}
-        className="rounded-md border border-zinc-300 px-2.5 py-1 text-sm focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-zinc-700"
+        className={`${className} focus-visible:outline-2 focus-visible:outline-blue-600 ${
+          selected.length > 0 ? "border-blue-700 bg-blue-50 text-blue-900 dark:bg-blue-950 dark:text-blue-100" : ""
+        }`}
       >
-        Marke: <span className="font-medium">{summary}</span> <span aria-hidden="true">▾</span>
+        <span className="text-zinc-600 dark:text-zinc-400">Marke</span>
+        <span className="font-semibold">{summary}</span>
+        <span aria-hidden="true">▾</span>
       </button>
       <div
         id={popoverId}

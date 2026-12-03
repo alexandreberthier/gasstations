@@ -410,17 +410,26 @@ async function listRegions(): Promise<RegionsResult> {
 }
 
 /**
- * There is no lookup-by-id endpoint: query every fuel at the station's own
- * coordinates (it is then among the 10 nearest) and merge the prices.
+ * There is no lookup-by-id endpoint: per fuel, query by-address at the
+ * station's own coordinates (it is then among the 10 nearest) plus the
+ * station's district (its 5 cheapest, all priced), and merge. A price can
+ * still be missing – E-Control only publishes the cheaper stations' prices.
  */
 async function getStation(query: StationQuery): Promise<StationResult> {
   const numericId = Number(query.stationId.slice(STATION_ID_PREFIX.length));
-  const outcomes = await Promise.all(
-    ECONTROL_FUELS.map(async (fuel) => ({
-      fuel,
-      outcome: await loadByAddress(query.location, fuel, true),
-    })),
-  );
+  const { places } = await loadPlaces();
+  const [districtCode] = touchedRegions(places, query.location, 1).districtCodes;
+
+  const requests = ECONTROL_FUELS.flatMap((fuel) => [
+    { fuel, load: () => loadByAddress(query.location, fuel, true) },
+    ...(districtCode === undefined
+      ? []
+      : [{ fuel, load: () => loadByRegion("PB", String(districtCode), fuel, true) }]),
+  ]);
+  const outcomes = await mapLimited(requests, MAX_CONCURRENT_REQUESTS, async ({ fuel, load }) => ({
+    fuel,
+    outcome: await load(),
+  }));
 
   const records: Station[] = [];
   const failures: Issue[] = [];

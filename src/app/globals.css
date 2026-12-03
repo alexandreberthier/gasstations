@@ -89,83 +89,67 @@ body {
 .map-swatch[data-tier="3"] { background: var(--map-tier-3); }
 .map-swatch[data-tier="4"] { background: var(--map-tier-4); }
 
-/* ---- Leaflet ------------------------------------------------------------- */
+/* ---- Map (MapLibre) ------------------------------------------------------- */
 
-.leaflet-container {
-  height: 100%;
-  width: 100%;
-  font-family: var(--font-sans);
+/* Marker element: MapLibre positions it (anchor bottom); the padding holds the pin tail. */
+.price-pin {
+  padding-bottom: 7px;
 }
 
-/* Zero-size host; the pill is positioned above the anchor point. */
-.price-marker-icon {
-  background: none;
-  border: none;
-}
-.price-marker-icon:focus {
-  outline: none;
-}
-
-.price-marker {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform: translate(-50%, calc(-100% - 7px));
+.price-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
   white-space: nowrap;
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 9999px;
   border: 2px solid #ffffff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
-  font: 600 12.5px/1.2 var(--font-sans);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  font: 600 13px/1.2 var(--font-sans);
   font-variant-numeric: tabular-nums;
   background: var(--map-tier-none);
   color: var(--map-tier-none-ink);
   cursor: pointer;
+  transform-origin: 50% calc(100% + 7px);
   transition: transform 120ms ease;
 }
-.price-marker::after {
+.price-pill::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -7px;
+  bottom: -9px;
   transform: translateX(-50%);
   border: 5px solid transparent;
-  border-top: 6px solid #ffffff;
+  border-top: 7px solid #ffffff;
 }
-.price-marker[data-tier="0"] { background: var(--map-tier-0); color: #ffffff; }
-.price-marker[data-tier="1"] { background: var(--map-tier-1); color: #ffffff; }
-.price-marker[data-tier="2"] { background: var(--map-tier-2); color: #0b1220; }
-.price-marker[data-tier="3"] { background: var(--map-tier-3); color: #0b1220; }
-.price-marker[data-tier="4"] { background: var(--map-tier-4); color: #0b1220; }
-.price-marker[data-tier="none"] {
+.price-pill[data-tier="0"] { background: var(--map-tier-0); color: #ffffff; }
+.price-pill[data-tier="1"] { background: var(--map-tier-1); color: #ffffff; }
+.price-pill[data-tier="2"] { background: var(--map-tier-2); color: #0b1220; }
+.price-pill[data-tier="3"] { background: var(--map-tier-3); color: #0b1220; }
+.price-pill[data-tier="4"] { background: var(--map-tier-4); color: #0b1220; }
+.price-pill[data-tier="none"] {
   border-style: dashed;
   border-color: #6b7280;
 }
-
-.price-marker[data-cheapest="true"] {
-  font-size: 14px;
-  padding: 3px 9px;
+.price-pill[data-cheapest="true"] {
+  font-size: 15px;
+  padding: 4px 10px;
   border-width: 3px;
 }
-
-.price-marker[data-selected="true"],
-.price-marker-icon:focus-visible .price-marker {
-  transform: translate(-50%, calc(-100% - 7px)) scale(1.18);
+.price-pill[data-selected="true"],
+.price-pill:focus-visible {
+  transform: scale(1.15);
   outline: 3px solid #f59e0b;
   outline-offset: 1px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .price-marker {
-    transition: none;
-  }
+/* Attribution must stay readable (OpenStreetMap / OpenMapTiles / OpenFreeMap). */
+.maplibregl-ctrl-attrib {
+  font-size: 11px;
 }
 
-/* ---- Dialog -------------------------------------------------------------- */
-
-dialog::backdrop {
-  background: rgb(0 0 0 / 0.45);
+@media (prefers-reduced-motion: reduce) {
+  .price-pill {
+    transition: none;
+  }
 }

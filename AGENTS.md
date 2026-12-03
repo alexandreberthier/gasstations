@@ -16,8 +16,12 @@ muss hinter einer sauberen Provider-Abstraktion liegen.
 
 - **Next.js (App Router) + TypeScript (strict)**
 - **Tailwind CSS** für Styling, mobil-first, Dark Mode via `prefers-color-scheme`
-- **Leaflet + react-leaflet** für die Karte, Tiles von OpenStreetMap
-  (Leaflet nur clientseitig laden: `dynamic(() => import(...), { ssr: false })`)
+- **MapLibre GL JS** (`maplibre-gl`) für die Karte, Vektorkacheln/Stil von **OpenFreeMap**
+  (kostenlos, kein Key, keine Cookies; Stile `positron` hell / `dark` dunkel). Nur clientseitig
+  laden: `dynamic(() => import(...), { ssr: false })`. Entscheidung 2026-12-03 (statt Leaflet
+  mit OSM-Rasterkacheln; Google Maps verworfen: Kreditkarte/Kosten, Einwilligungsbanner).
+  Der MapLibre-Worker wird von `scripts/copy-maplibre-worker.mjs` nach `public/vendor/`
+  kopiert (läuft bei install/dev/build) – der Bundler liefert ihn nicht mit.
 - **Zod** zur Validierung aller externen API-Antworten
 - **TanStack Query** für Datenabruf, Caching und Loading-/Error-States im Client
 - **Vitest** für Unit-Tests, **Playwright** für E2E
@@ -187,17 +191,40 @@ PLZ → Koordinate ohne Nominatim.
   außerhalb 0,50–4,00 € werden wie gemeldet angezeigt, aber als "unplausibel" markiert und
   nie gerankt, eingefärbt oder als "Günstigste" ausgewiesen. Nicht korrigieren, nicht löschen.
 
-#### UI-Entscheidungen (Schritt 4)
+- **Preise ohne Veröffentlichung:** E-Control zeigt je Abfrage nur die 5 günstigsten von 10
+  (lt. Berichten aus wettbewerbsrechtlichen Gründen). In der UI heißt das "Preis nicht
+  veröffentlicht" (nicht "kein Preis gemeldet") und wird einmal erklärt ("Warum fehlen
+  manche Preise?"), nicht in jeder Zeile. Ein gemeldeter Preis darf in der Detailansicht nie
+  zu "nicht veröffentlicht" werden: `withKnownPrices()` führt Listen- und Detaildaten zusammen.
+  Die Detailabfrage fragt zusätzlich den Bezirk der Station ab (dessen 5 günstigste).
+- **Kein Verlauf, keine Durchschnitte in der API.** Die "Jetzt"-Statistik (`lib/price-stats.ts`:
+  Spanne, Ø, Ersparnis pro 50 l) bezieht sich nur auf veröffentlichte Preise und ist deshalb
+  nach unten verzerrt – so beschriften ("Ø veröffentlicht"). Einen ehrlichen Tageshöchstpreis
+  gibt es mit diesen Daten nicht. Echte Tageswerte (Tagestief, Verlauf) brauchen eigene
+  Aufzeichnung (DB + zeitgesteuerter Job) – entschieden: später, eigener Schritt.
+- Preiserhöhungen sind in AT nur einmal täglich um 12 Uhr erlaubt, Senkungen jederzeit
+  (Spritpreisverordnung; Stand 2026 laut WKO/ÖAMTC) – als Hinweis in der Info-Box.
 
+#### UI-Entscheidungen (Schritt 4, überarbeitet)
+
+- Aufbau: zuerst die Antwort (Kasten "Günstigster … im Umkreis" mit Preis, Route-Button,
+  Details), darunter Jetzt-Statistik, dann "Alle Preise". Stationen ohne Preis sind
+  eingeklappt ("N weitere ohne veröffentlichten Preis") und erst dann auf der Karte.
+- Filter als eine Chip-Zeile (Kraftstoff, Umkreis, Nur geöffnete, Marke); Suchmodus
+  "In der Nähe | Nach Region" als Segment oben.
+- Detailansicht im Panel (Seitenleiste/Bottom-Sheet) statt Modal – die Karte bleibt sichtbar
+  (Google-Maps-Muster). Fokus geht beim Öffnen auf die Überschrift, beim Zurück auf die Zeile.
+- Karte: Punkte (GPU-Layer) für alle Stationen mit Preis, Preis-Pins (HTML-Buttons, per
+  Tastatur bedienbar) nur für die günstigsten 8 (mobil 5) + die ausgewählte. Beschriftung
+  deutsch (`name:de`), Stil folgt dem Dark Mode.
 - Preisfarben: einfarbige blaue Ordinalskala (5 Stufen, günstig = dunkel), mit dem
   Dataviz-Palette-Validator für hell und dunkel geprüft; Textfarbe je Stufe ≥ 4,5:1. Kein
-  Rot/Grün (für Status reserviert). Preis steht immer als Text im Marker.
-- Kartenpillen nutzen immer die helle Skala (OSM-Kacheln sind auch im Dark Mode hell).
+  Rot/Grün (für Status reserviert). Preis steht immer als Text im Pin.
 - Mobil: Karte + Bottom-Sheet (peek/halb/voll, Griff ist ein Button → per Tastatur
-  bedienbar). Ab `md`: Seitenleiste mit Liste. Eine einzige DOM-Instanz der Liste (CSS-Grid).
-- Detailansicht: natives `<dialog>` (Fokusfalle, Esc, Fokus-Rückgabe eingebaut).
+  bedienbar). Ab `md`: Seitenleiste. Eine einzige DOM-Instanz der Liste (CSS-Grid).
 - Next.js 16 erlaubt nur einen `next dev` pro Projektordner – vor `pnpm test:e2e` einen
-  laufenden Dev-Server beenden.
+  laufenden Dev-Server beenden. E2E ersetzt den OpenFreeMap-Stil durch einen leeren Stil;
+  Chromium läuft mit `--enable-unsafe-swiftshader` (Software-WebGL).
 
 ### Deutschland: Tankerkönig (optional, Phase 2)
 - `https://creativecommons.tankerkoenig.de/json/list.php` (Umkreis, max. 25 km),
@@ -211,7 +238,8 @@ PLZ → Koordinate ohne Nominatim.
 ### Geocoding & Karte
 - Adresssuche über Nominatim (OSM) **nur über den eigenen Proxy** `api/geocode`, mit
   eigenem `User-Agent`, max. 1 Request/Sekunde, Debounce ≥ 500 ms im Client.
-- Kartenkacheln: OSM-Attribution ("© OpenStreetMap contributors") immer sichtbar.
+- Karte: Attribution von OpenFreeMap/OpenMapTiles/OpenStreetMap immer sichtbar
+  (MapLibre-Attribution nicht kompakt) und zusätzlich im Footer.
 
 ## Architektur-Regeln
 

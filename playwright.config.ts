@@ -16,6 +16,8 @@ export default defineConfig({
     locale: "de-AT",
     timezoneId: "Europe/Vienna",
     trace: "on-first-retry",
+    // Software WebGL so the MapLibre map renders in headless Chromium.
+    launchOptions: { args: ["--enable-unsafe-swiftshader"] },
   },
   projects: [
     { name: "mobile", use: { ...devices["Pixel 7"] } },

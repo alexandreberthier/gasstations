@@ -16,9 +16,9 @@ export function PriceBadge({ price, tier, size = "md" }: PriceBadgeProps) {
   if (price === null) {
     return (
       <span className="tier-swatch inline-block rounded-md px-2 py-1 text-xs font-medium leading-tight">
-        kein Preis
+        Preis nicht
         <br />
-        gemeldet
+        veröffentlicht
       </span>
     );
   }

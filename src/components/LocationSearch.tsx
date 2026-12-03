@@ -10,10 +10,12 @@ const DEBOUNCE_MS = 500;
 
 interface LocationSearchProps {
   onSelect: (result: GeocodeResult) => void;
+  /** Current search location, shown as placeholder ("📍 Dein Standort"). */
+  currentLabel?: string;
 }
 
 /** Address / postal code search as an ARIA combobox. */
-export function LocationSearch({ onSelect }: LocationSearchProps) {
+export function LocationSearch({ onSelect, currentLabel }: LocationSearchProps) {
   const id = useId();
   const inputId = `${id}-input`;
   const listId = `${id}-options`;
@@ -80,7 +82,7 @@ export function LocationSearch({ onSelect }: LocationSearchProps) {
         aria-autocomplete="list"
         aria-activedescendant={showList && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
         autoComplete="off"
-        placeholder="Adresse oder PLZ"
+        placeholder={currentLabel ? `📍 ${currentLabel} – andere Adresse oder PLZ` : "Adresse oder PLZ"}
         value={text}
         onChange={(event) => {
           setText(event.target.value);
@@ -90,7 +92,7 @@ export function LocationSearch({ onSelect }: LocationSearchProps) {
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base placeholder:text-zinc-500 focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-zinc-700 dark:bg-zinc-900"
+        className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2.5 text-base placeholder:text-zinc-600 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-zinc-700 dark:bg-zinc-900 dark:placeholder:text-zinc-400"
       />
       <ul
         id={listId}
