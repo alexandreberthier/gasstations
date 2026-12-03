@@ -8,7 +8,7 @@ import { mockApi, VIENNA } from "./mock-api";
  * URL and localStorage → details and back → shared links → accessibility.
  */
 
-const isMobile = (info: TestInfo) => info.project.name === "mobile";
+const isMobile = (info: TestInfo) => info.project.use.isMobile === true;
 
 /** "1,599 €" → 1.599 for every row of the priced list. */
 async function listedPrices(page: Page, fuelLabel: string): Promise<number[]> {

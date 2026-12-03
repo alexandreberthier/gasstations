@@ -4,6 +4,10 @@ import { mockApi, VIENNA } from "./mock-api";
 test.use({ geolocation: VIENNA, permissions: ["geolocation"] });
 
 test("home page answers 'where is it cheapest' for the current location", async ({ page }) => {
+  const mapErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.text().startsWith("[map]")) mapErrors.push(msg.text());
+  });
   await mockApi(page);
   await page.goto("/");
 
@@ -29,4 +33,8 @@ test("home page answers 'where is it cheapest' for the current location", async 
   const priced = page.getByRole("list", { name: "Tankstellen mit Super 95-Preis" }).getByRole("listitem");
   await expect(priced).toHaveCount(5);
   await expect(page.getByRole("button", { name: /5 weitere Tankstellen ohne veröffentlichten Preis/ })).toBeVisible();
+
+  // The map rendered (style loaded, price pins placed) without errors.
+  await expect(page.getByRole("button", { name: /^Günstigste: TMC Werkstatt & Tankstelle, 1,599 Euro/ })).toBeAttached();
+  expect(mapErrors).toEqual([]);
 });

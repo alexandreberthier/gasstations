@@ -1,0 +1,1 @@
+Spritpreis-Finder: Wo ist Sprit gerade am günstigsten? Kartenausschnitt mit Tankstellen, die günstigste ist mit einem Stern markiert.

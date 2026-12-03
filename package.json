@@ -11,7 +11,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "brand-images": "node scripts/generate-brand-images.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

@@ -37,8 +37,9 @@ export function viennaStations(fuel: keyof typeof FUEL_CODES): StationsResponse 
 }
 
 export async function mockApi(page: Page) {
-  await page.route(/tiles\.openfreemap\.org\/styles\//, (route) => route.fulfill({ json: EMPTY_STYLE }));
+  // Playwright tries the most recently registered route first: catch-all before the style.
   await page.route(/openfreemap\.org|openstreetmap\.org/, (route) => route.fulfill({ status: 204 }));
+  await page.route(/tiles\.openfreemap\.org\/styles\//, (route) => route.fulfill({ json: EMPTY_STYLE }));
   await page.route("**/api/stations?*", (route) => {
     const fuel = (new URL(route.request().url()).searchParams.get("fuel") ?? "diesel") as keyof typeof FUEL_CODES;
     return route.fulfill({ json: viennaStations(fuel) });

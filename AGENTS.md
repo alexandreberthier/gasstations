@@ -36,7 +36,8 @@ pnpm build            # Produktions-Build – muss fehlerfrei laufen
 pnpm lint             # ESLint
 pnpm typecheck        # tsc --noEmit
 pnpm test             # Vitest
-pnpm test:e2e         # Playwright
+pnpm test:e2e         # Playwright (Chromium mobil + Desktop, WebKit/iPhone)
+pnpm brand-images     # Icons + Link-Vorschaubild neu erzeugen (nach Design-Änderungen)
 ```
 
 Vor jedem Abschluss einer Aufgabe: `pnpm typecheck && pnpm lint && pnpm test` grün.
@@ -283,6 +284,23 @@ PLZ → Koordinate ohne Nominatim.
 - Next.js 16 erlaubt nur einen `next dev` pro Projektordner – vor `pnpm test:e2e` einen
   laufenden Dev-Server beenden. E2E ersetzt den OpenFreeMap-Stil durch einen leeren Stil;
   Chromium läuft mit `--enable-unsafe-swiftshader` (Software-WebGL).
+  Playwright prüft die zuletzt registrierte Route zuerst → in `tests/e2e/mock-api.ts` die
+  Sammelregel vor der Stil-Regel registrieren (sonst lädt die Testkarte nie; bis 2026-12-03
+  unbemerkt). Der Smoke-Test schlägt jetzt bei `[map]`-Fehlern fehl.
+- **Safari/iPhone** (2026-12-03): E2E läuft zusätzlich als Projekt `iphone` (WebKit,
+  "iPhone 15"), einmalig `pnpm exec playwright install webkit`. Mobil-Erkennung in Tests
+  über `project.use.isMobile`, nicht über den Projektnamen.
+- **App-Icon, Installierbarkeit, Link-Vorschau** (2026-12-03): Icon = Logo-Kachel aus dem
+  Kopf (Orange `brand-600`, weiße Zapfsäule als Fläche – Linien werden bei 16 px zu dünn).
+  `scripts/generate-brand-images.mjs` (`pnpm brand-images`, Playwright-Chromium, keine neue
+  Dependency) erzeugt `icon.svg`, `favicon.ico`, `apple-icon.png`, `public/icons/*` (192/512,
+  maskable mit Schutzzone) und `opengraph-image.png` (1200×630, ohne Preise – keine
+  erfundenen Zahlen); die Ausgaben werden committet. `app/manifest.ts`: `display:
+  standalone`, **kein Service Worker** (Preise müssen live sein; Chrome/Safari brauchen für
+  "Zum Startbildschirm" nur Manifest + HTTPS). Die absolute Bild-URL setzt Next auf Vercel
+  aus `VERCEL_PROJECT_PRODUCTION_URL`; lokal warnt der Build über fehlendes
+  `metadataBase` (harmlos). `opengraph-image.alt.txt` ohne Zeilenumbruch am Ende (wird
+  wörtlich übernommen).
 
 ### Deutschland: Tankerkönig (optional, Phase 2)
 - `https://creativecommons.tankerkoenig.de/json/list.php` (Umkreis, max. 25 km),
