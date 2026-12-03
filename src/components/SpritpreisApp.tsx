@@ -42,6 +42,9 @@ const SORT_OPTIONS = [
   { value: "distance", label: "Entfernung" },
 ] as const satisfies readonly { value: SortKey; label: string }[];
 
+/** Below this many published prices we suggest a larger radius (rural areas). */
+const FEW_PRICES = 3;
+
 /** Filter changes that start a new search close the detail view. */
 const NEW_SEARCH_KEYS: readonly (keyof Filters)[] = ["mode", "radiusKm", "regionId"];
 
@@ -145,7 +148,7 @@ export function SpritpreisApp() {
     ...(search.data?.issues ?? []).filter((i) => i.code !== "bad-request"),
   ];
   const countLabel = search.isSuccess
-    ? `${priced.length} Preise${unpriced.length > 0 ? ` · ${unpriced.length} ohne` : ""}`
+    ? `${priced.length} ${priced.length === 1 ? "Preis" : "Preise"}${unpriced.length > 0 ? ` · ${unpriced.length} ohne` : ""}`
     : "Tankstellen";
   const nextRadius = RADIUS_OPTIONS.find((km) => km > filters.radiusKm);
 
@@ -206,6 +209,24 @@ export function SpritpreisApp() {
           now={now}
           onOpenDetails={openStation}
         />
+        {filters.mode === "radius" && priced.length < FEW_PRICES && nextRadius && (
+          <div
+            role="status"
+            className="mx-3 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:bg-amber-950/60 dark:text-amber-50"
+          >
+            <span>
+              Nur {priced.length === 1 ? "ein veröffentlichter Preis" : `${priced.length} veröffentlichte Preise`} im
+              Umkreis von {filters.radiusKm} km.
+            </span>
+            <button
+              type="button"
+              onClick={() => updateFilters({ radiusKm: nextRadius })}
+              className="rounded-lg bg-amber-900 px-3 py-1.5 font-semibold text-white hover:bg-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-amber-100 dark:text-amber-950"
+            >
+              Auf {nextRadius} km erweitern
+            </button>
+          </div>
+        )}
         {priced.length > 0 && (
           <section aria-labelledby="price-list-heading">
             <div className="sticky top-0 z-10 flex items-center gap-2 border-y border-zinc-200 bg-white/95 px-4 py-2 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">

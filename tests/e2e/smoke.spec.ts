@@ -10,14 +10,18 @@ test("home page answers 'where is it cheapest' for the current location", async 
   await expect(page.getByRole("heading", { level: 1, name: "Spritpreis-Finder" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
 
-  // Summary: cheapest diesel from the Vienna fixture (TMC, 1,939 €).
-  const summary = page.getByRole("region", { name: /Günstigster Diesel im Umkreis von 5 km/ });
+  // Super 95 is the default fuel; CNG is not offered in the UI.
+  await expect(page.getByRole("radio", { name: "Super 95" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "CNG" })).toHaveCount(0);
+
+  // Summary: cheapest Super 95 from the Vienna fixture (TMC, 1,599 €).
+  const summary = page.getByRole("region", { name: /Günstigster Super 95 im Umkreis von 5 km/ });
   await expect(summary).toBeVisible();
-  await expect(summary.getByText("1,939 €")).toBeVisible();
+  await expect(summary.getByText("1,599 €")).toBeVisible();
   await expect(summary.getByText("TMC Werkstatt & Tankstelle")).toBeVisible();
 
   // The fixture lists 10 stations, 5 of them with a published price.
-  const priced = page.getByRole("list", { name: "Tankstellen mit Diesel-Preis" }).getByRole("listitem");
+  const priced = page.getByRole("list", { name: "Tankstellen mit Super 95-Preis" }).getByRole("listitem");
   await expect(priced).toHaveCount(5);
   await expect(page.getByRole("button", { name: /5 weitere Tankstellen ohne veröffentlichten Preis/ })).toBeVisible();
 });

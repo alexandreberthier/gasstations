@@ -1,9 +1,9 @@
 "use client";
 
 import { useId } from "react";
-import { RADIUS_OPTIONS, type Filters, type SearchMode } from "@/hooks/useFilters";
+import { RADIUS_OPTIONS, UI_FUELS, type Filters, type SearchMode } from "@/hooks/useFilters";
 import { FUEL_LABELS } from "@/lib/format";
-import { FUEL_TYPES, type FuelType } from "@/lib/providers/types";
+import type { FuelType } from "@/lib/providers/types";
 import { BrandFilter } from "./BrandFilter";
 
 interface Option<T extends string> {
@@ -56,7 +56,7 @@ export const MODE_OPTIONS: readonly Option<SearchMode>[] = [
   { value: "region", label: "Nach Region" },
 ];
 
-const FUEL_OPTIONS: readonly Option<FuelType>[] = FUEL_TYPES.map((fuel) => ({ value: fuel, label: FUEL_LABELS[fuel] }));
+const FUEL_OPTIONS: readonly Option<FuelType>[] = UI_FUELS.map((fuel) => ({ value: fuel, label: FUEL_LABELS[fuel] }));
 
 const chip =
   "inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium whitespace-nowrap dark:border-zinc-700 dark:bg-zinc-900";
@@ -67,11 +67,11 @@ interface FilterChipsProps {
   availableBrands: string[];
 }
 
-/** Fuel, radius, open-only and brand in one row (scrolls horizontally on small screens). */
+/** Fuel, radius, open-only and brand; wraps onto a second line instead of hiding options. */
 export function FilterChips({ filters, onChange, availableBrands }: FilterChipsProps) {
   const id = useId();
   return (
-    <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]">
+    <div className="flex flex-wrap items-center gap-2">
       <Segmented legend="Kraftstoff" value={filters.fuel} options={FUEL_OPTIONS} onChange={(fuel) => onChange({ fuel })} />
       {filters.mode === "radius" && (
         <span className={`${chip} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue-600`}>

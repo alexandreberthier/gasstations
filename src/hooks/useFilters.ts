@@ -21,9 +21,15 @@ export interface Filters {
 
 export const RADIUS_OPTIONS = [2, 5, 10, 15, 25] as const;
 
+/**
+ * Fuels offered in the UI. CNG is still supported by the API but hidden on
+ * user request (2026-12-03): hardly any CNG stations, results were mostly empty.
+ */
+export const UI_FUELS = ["super", "diesel"] as const satisfies readonly FuelType[];
+
 export const DEFAULT_FILTERS: Filters = {
   mode: "radius",
-  fuel: "diesel",
+  fuel: "super",
   radiusKm: RADIUS_KM.default,
   openOnly: false,
   brands: [],

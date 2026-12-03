@@ -210,8 +210,17 @@ PLZ → Koordinate ohne Nominatim.
 - Aufbau: zuerst die Antwort (Kasten "Günstigster … im Umkreis" mit Preis, Route-Button,
   Details), darunter Jetzt-Statistik, dann "Alle Preise". Stationen ohne Preis sind
   eingeklappt ("N weitere ohne veröffentlichten Preis") und erst dann auf der Karte.
-- Filter als eine Chip-Zeile (Kraftstoff, Umkreis, Nur geöffnete, Marke); Suchmodus
+- Filter als Chips (Kraftstoff, Umkreis, Nur geöffnete, Marke), die umbrechen statt
+  horizontal zu scrollen (abgeschnittene Optionen wurden übersehen); Suchmodus
   "In der Nähe | Nach Region" als Segment oben.
+- Kraftstoffe in der UI: **Super 95 (Standard) und Diesel**. CNG auf Wunsch des Nutzers
+  ausgeblendet (2026-12-03: kaum CNG-Stationen, meist leere Ergebnisse); API/Provider
+  unterstützen CNG weiterhin (`UI_FUELS` in `hooks/useFilters.ts`).
+- Unter 3 veröffentlichten Preisen im Umkreis: Hinweis mit Button "Auf N km erweitern"
+  (ländliche Gegenden, z. B. Obertrum: 5 km → 1 Preis).
+- Stationsnamen kommen vom Betreiber, nicht von der Marke des Standorts: z. B. "DISKONT",
+  Seekirchner Straße 1, Obertrum = "DISKONT TANKEN am HOFER Parkplatz". Nicht pauschal
+  umbenennen (nicht jede "DISKONT"-Station ist bei Hofer).
 - Detailansicht im Panel (Seitenleiste/Bottom-Sheet) statt Modal – die Karte bleibt sichtbar
   (Google-Maps-Muster). Fokus geht beim Öffnen auf die Überschrift, beim Zurück auf die Zeile.
 - Karte: Punkte (GPU-Layer) für alle Stationen mit Preis, Preis-Pins (HTML-Buttons, per
