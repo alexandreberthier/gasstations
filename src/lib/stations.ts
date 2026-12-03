@@ -12,8 +12,26 @@ export interface StationFilter {
   maxDistanceKm?: number;
 }
 
+/** The reported price, as is (for display). */
 export function priceOf(station: Station, fuel: FuelType): number | null {
   return station.prices.find((p) => p.fuel === fuel)?.price ?? null;
+}
+
+/**
+ * Sources occasionally report obviously wrong prices (E-Control, 2026-12-03:
+ * 14.000 €/l diesel in Vienna). Such prices are still shown – marked as
+ * implausible – but never ranked, coloured or called "cheapest".
+ */
+export const PLAUSIBLE_PRICE_EUR = { min: 0.5, max: 4 } as const;
+
+export function isPlausiblePrice(price: number): boolean {
+  return price >= PLAUSIBLE_PRICE_EUR.min && price <= PLAUSIBLE_PRICE_EUR.max;
+}
+
+/** Price used for ranking: null when missing or implausible. */
+export function comparablePrice(station: Station, fuel: FuelType): number | null {
+  const price = priceOf(station, fuel);
+  return price !== null && isPlausiblePrice(price) ? price : null;
 }
 
 export function brandOf(station: Station): string {
@@ -28,10 +46,13 @@ function compareAsc(a: number | null | undefined, b: number | null | undefined):
   return a - b;
 }
 
-/** Returns a new array; ties fall back to the other key, then name. */
+/**
+ * Returns a new array; ties fall back to the other key, then name.
+ * Missing and implausible prices sort last.
+ */
 export function sortStations(stations: readonly Station[], fuel: FuelType, sortBy: SortKey): Station[] {
   return [...stations].sort((a, b) => {
-    const byPrice = compareAsc(priceOf(a, fuel), priceOf(b, fuel));
+    const byPrice = compareAsc(comparablePrice(a, fuel), comparablePrice(b, fuel));
     const byDistance = compareAsc(a.distanceKm, b.distanceKm);
     const primary = sortBy === "price" ? byPrice : byDistance;
     const secondary = sortBy === "price" ? byDistance : byPrice;
@@ -61,10 +82,10 @@ export function availableBrands(stations: readonly Station[]): string[] {
   return brands.has(OTHER_BRAND) ? [...named, OTHER_BRAND] : named;
 }
 
-/** Cheapest station with a reported price for `fuel` (ties: nearest). */
+/** Cheapest station with a reported, plausible price for `fuel` (ties: nearest). */
 export function cheapestStation(stations: readonly Station[], fuel: FuelType): Station | undefined {
   const first = sortStations(stations, fuel, "price")[0];
-  return first && priceOf(first, fuel) !== null ? first : undefined;
+  return first && comparablePrice(first, fuel) !== null ? first : undefined;
 }
 
 /** Oldest fetch time among stations – the honest "Preise Stand" value. */

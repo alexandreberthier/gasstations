@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { priceRange, priceTier } from "@/lib/price-tiers";
 import {
   availableBrands,
   cheapestStation,
+  comparablePrice,
   filterStations,
+  isPlausiblePrice,
   mergeStationRecords,
   oldestFetchedAt,
   OTHER_BRAND,
@@ -137,6 +140,41 @@ describe("mergeStationRecords", () => {
       { fuel: "super", price: 1.7 },
     ]);
     expect(merged?.fetchedAt).toBe("2026-12-03T08:00:00.000Z");
+  });
+});
+
+describe("implausible prices (shown, but never ranked)", () => {
+  const typo = station({ name: "Typo high", distanceKm: 0.1, prices: [{ fuel: "diesel", price: 14 }] });
+  const tooLow = station({ name: "Typo low", distanceKm: 0.2, prices: [{ fuel: "diesel", price: 0.199 }] });
+  const normal = station({ name: "Normal", distanceKm: 3, prices: [{ fuel: "diesel", price: 1.939 }] });
+
+  it("recognises plausible prices", () => {
+    expect(isPlausiblePrice(1.939)).toBe(true);
+    expect(isPlausiblePrice(14)).toBe(false);
+    expect(isPlausiblePrice(0.199)).toBe(false);
+  });
+
+  it("keeps the reported price for display but not for ranking", () => {
+    expect(priceOf(typo, "diesel")).toBe(14);
+    expect(comparablePrice(typo, "diesel")).toBeNull();
+  });
+
+  it("sorts implausible prices last, like missing ones", () => {
+    expect(ids(sortStations([typo, tooLow, normal], "diesel", "price"))).toEqual([
+      "Normal",
+      "Typo high",
+      "Typo low",
+    ]);
+  });
+
+  it("never calls an implausible price the cheapest", () => {
+    expect(cheapestStation([tooLow, normal], "diesel")?.name).toBe("Normal");
+    expect(cheapestStation([tooLow], "diesel")).toBeUndefined();
+  });
+
+  it("excludes implausible prices from the colour range and tiers", () => {
+    expect(priceRange([typo, normal], "diesel")).toEqual({ min: 1.939, max: 1.939 });
+    expect(priceTier(14, { min: 1.9, max: 2.1 })).toBeNull();
   });
 });
 

@@ -182,6 +182,22 @@ PLZ → Koordinate ohne Nominatim.
 - Restlücke: Bei großem Radius werden nicht alle Bezirke abgefragt (max. 8); weiter
   entfernte günstige Stationen erscheinen nur, wenn sie zu den ~10 günstigsten ihres
   Bundeslands gehören.
+- **Unplausible Preise kommen vor:** Am 2026-12-03 meldete E-Control für "TS02",
+  Währinger Straße 57, 1090 Wien, Diesel **14,000 €**. Regel (`lib/stations.ts`): Preise
+  außerhalb 0,50–4,00 € werden wie gemeldet angezeigt, aber als "unplausibel" markiert und
+  nie gerankt, eingefärbt oder als "Günstigste" ausgewiesen. Nicht korrigieren, nicht löschen.
+
+#### UI-Entscheidungen (Schritt 4)
+
+- Preisfarben: einfarbige blaue Ordinalskala (5 Stufen, günstig = dunkel), mit dem
+  Dataviz-Palette-Validator für hell und dunkel geprüft; Textfarbe je Stufe ≥ 4,5:1. Kein
+  Rot/Grün (für Status reserviert). Preis steht immer als Text im Marker.
+- Kartenpillen nutzen immer die helle Skala (OSM-Kacheln sind auch im Dark Mode hell).
+- Mobil: Karte + Bottom-Sheet (peek/halb/voll, Griff ist ein Button → per Tastatur
+  bedienbar). Ab `md`: Seitenleiste mit Liste. Eine einzige DOM-Instanz der Liste (CSS-Grid).
+- Detailansicht: natives `<dialog>` (Fokusfalle, Esc, Fokus-Rückgabe eingebaut).
+- Next.js 16 erlaubt nur einen `next dev` pro Projektordner – vor `pnpm test:e2e` einen
+  laufenden Dev-Server beenden.
 
 ### Deutschland: Tankerkönig (optional, Phase 2)
 - `https://creativecommons.tankerkoenig.de/json/list.php` (Umkreis, max. 25 km),

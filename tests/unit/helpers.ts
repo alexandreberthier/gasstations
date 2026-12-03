@@ -15,7 +15,7 @@ export type FetchHandler = (url: URL, init?: RequestInit) => Response | Promise<
 export function stubFetch(handler: FetchHandler) {
   const mock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    return handler(new URL(href), init);
+    return handler(new URL(href, "http://localhost"), init);
   });
   vi.stubGlobal("fetch", mock);
   return mock;

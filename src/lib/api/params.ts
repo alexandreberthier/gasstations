@@ -1,13 +1,14 @@
 import { z } from "zod";
 import type { GeoPoint } from "@/lib/geo";
 import { FUEL_TYPES } from "@/lib/providers/types";
+import { RADIUS_KM } from "@/lib/search-limits";
 
 /*
  * Query parameter parsing for the route handlers. All parsers take the raw
  * URLSearchParams and return a Zod SafeParseResult.
  */
 
-export const RADIUS_KM = { min: 2, max: 25, default: 5 } as const;
+export { RADIUS_KM };
 
 const numberParam = (min: number, max: number) =>
   z.string().trim().min(1).transform(Number).pipe(z.number().min(min).max(max));
