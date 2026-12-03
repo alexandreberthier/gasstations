@@ -33,6 +33,24 @@
   --map-tier-none-ink: #374151;
 }
 
+/*
+ * Brand colour scale used by all UI components (bg-brand-*, text-brand-* …).
+ * Change the design colour here only.
+ */
+@theme {
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -151,5 +169,44 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .price-pill {
     transition: none;
+  }
+}
+
+/* ---- Popovers ------------------------------------------------------------- */
+
+/* Native popovers: bottom sheet on phones, centred card from md on. */
+.popover-sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0;
+  width: 100%;
+  max-height: 85dvh;
+  overflow-y: auto;
+  border: 1px solid #e4e4e7;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: #ffffff;
+  color: #18181b;
+  padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 32px rgb(0 0 0 / 0.2);
+}
+.popover-sheet::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+@media (min-width: 768px) {
+  .popover-sheet {
+    inset: 0;
+    margin: auto;
+    width: min(26rem, calc(100vw - 2rem));
+    height: fit-content;
+    border-radius: 1rem;
+    padding: 1.25rem;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .popover-sheet {
+    background: #18181b;
+    color: #f4f4f5;
+    border-color: #3f3f46;
   }
 }

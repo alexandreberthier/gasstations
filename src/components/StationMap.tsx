@@ -2,6 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
+  AttributionControl,
   getVersion,
   LngLatBounds,
   Map as MapLibreMap,
@@ -46,7 +47,12 @@ const STYLE_URL = {
   light: "https://tiles.openfreemap.org/styles/positron",
   dark: "https://tiles.openfreemap.org/styles/dark",
 } as const;
-const VIENNA: [number, number] = [16.3738, 48.2082];
+/** Before the location is known: all of Austria (zooming in later feels natural, a jump from Vienna does not). */
+const AUSTRIA_VIEW = { center: [13.35, 47.65] as [number, number], zoom: 6 };
+const AUSTRIA_BOUNDS: [[number, number], [number, number]] = [
+  [9.53, 46.37],
+  [17.17, 49.03],
+];
 /** Price pins only for the cheapest few (plus the selected one) – the rest are dots. */
 const PIN_COUNT = { narrow: 5, wide: 8 } as const;
 /** Same ramp as --map-tier-* in globals.css (cheapest = darkest). */
@@ -214,7 +220,9 @@ export default function StationMap(props: StationMapProps) {
   });
   const [webgl] = useState(supportsWebGL);
   const [initial] = useState(() => ({
-    center: origin ? ([origin.lng, origin.lat] as [number, number]) : VIENNA,
+    center: origin ? ([origin.lng, origin.lat] as [number, number]) : AUSTRIA_VIEW.center,
+    // Phones need one zoom level less to fit all of Austria.
+    zoom: origin ? 12 : AUSTRIA_VIEW.zoom - (window.innerWidth < 600 ? 1 : 0),
     dark,
   }));
   const styleDarkRef = useRef(initial.dark);
@@ -232,14 +240,17 @@ export default function StationMap(props: StationMapProps) {
       container,
       style: initial.dark ? STYLE_URL.dark : STYLE_URL.light,
       center: initial.center,
-      zoom: 12,
-      attributionControl: { compact: false },
+      zoom: initial.zoom,
+      attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
     });
     map.touchZoomRotate.disableRotation();
     map.addControl(new NavigationControl({ showCompass: false }), "top-left");
+    // Attribution always visible – on phones at the top, as the bottom sheet covers the bottom.
+    const narrow = container.clientWidth < 768;
+    map.addControl(new AttributionControl({ compact: false }), narrow ? "top-right" : "bottom-right");
     map.on("style.load", () => addOverlay(map, dataRef.current));
     map.on("click", "station-dots", (event) => {
       const id = event.features?.[0]?.properties?.id;
@@ -358,6 +369,14 @@ export default function StationMap(props: StationMapProps) {
     }
     // Re-fit only for new results or a new origin – not on selection or sheet changes.
   }, [fitKey, originLat, originLng]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Waiting for the location: keep all of Austria in the part not covered by the bottom sheet.
+  const waitingForOrigin = originLat === undefined;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !waitingForOrigin) return;
+    map.fitBounds(AUSTRIA_BOUNDS, { padding: { ...PADDING, bottom: bottomPadding(map, bottomInset) }, duration: 0 });
+  }, [waitingForOrigin, bottomInset]);
 
   // Bring the selected station into the visible part of the map.
   useEffect(() => {

@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { detourEstimate } from "@/lib/detour";
 import { formatDistance } from "@/lib/format";
 import { priceTier, type PriceRange } from "@/lib/price-tiers";
 import type { FuelType, Station } from "@/lib/providers/types";
 import { priceOf } from "@/lib/stations";
-import { DetourNote } from "./DetourNote";
 import { OpenState } from "./OpenState";
 import { PriceBadge } from "./PriceBadge";
 
@@ -15,8 +13,6 @@ interface StationListProps {
   fuel: FuelType;
   range: PriceRange | null;
   cheapestId: string | undefined;
-  /** Nearest station with a published price – baseline for the detour estimate. */
-  reference?: Station;
   /** Station shown in the detail view (highlighted on return). */
   selectedId: string | null;
   /** Row to focus and scroll to (e.g. after closing the detail view). */
@@ -31,7 +27,6 @@ export function StationList({
   fuel,
   range,
   cheapestId,
-  reference,
   selectedId,
   focusId,
   onOpen,
@@ -62,7 +57,7 @@ export function StationList({
               }}
               onClick={() => onOpen(station.id)}
               aria-current={selected ? "true" : undefined}
-              className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-zinc-900 ${
+              className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:hover:bg-zinc-900 ${
                 selected ? "bg-amber-50 dark:bg-amber-950/40" : ""
               }`}
             >
@@ -85,7 +80,6 @@ export function StationList({
                 <span className="block text-xs">
                   <OpenState station={station} now={null} compact />
                 </span>
-                <DetourNote estimate={detourEstimate(station, reference, fuel)} />
               </span>
               <span aria-hidden="true" className="text-xl text-zinc-400">
                 ›

@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { formatClock, formatDistance, formatPrice, formatPriceNumber } from "@/lib/format";
 import { routeLinks } from "@/lib/navigation";
 import { dayLabel, formatHours, hoursForDay, weekdayCode } from "@/lib/opening-hours";
-import { DEFAULT_ORIGIN, resolveOrigin, type GeoSnapshot, type Origin } from "@/lib/origin";
+import {
+  DEFAULT_ORIGIN,
+  parseRememberedOrigin,
+  resolveOrigin,
+  serializeOrigin,
+  type GeoSnapshot,
+  type Origin,
+} from "@/lib/origin";
 import { priceRange, priceTier } from "@/lib/price-tiers";
 import { station, VIENNA } from "./helpers";
 
@@ -142,5 +149,56 @@ describe("resolveOrigin", () => {
       origin: manual,
       notice: null,
     });
+  });
+});
+
+describe("remembered origins (fast start)", () => {
+  const geo = (patch: Partial<GeoSnapshot>): GeoSnapshot => ({
+    status: "pending",
+    position: null,
+    requestedAt: null,
+    ...patch,
+  });
+  const now = Date.UTC(2026, 11, 3);
+  const gpsHome: Origin = { point: { lat: 47.94, lng: 13.03 }, label: "Dein Standort", source: "gps", at: 1 };
+  const searchedGraz: Origin = { point: { lat: 47.07, lng: 15.44 }, label: "8010 Graz", source: "search", at: 2 };
+  const remembered = {
+    gps: parseRememberedOrigin(serializeOrigin(gpsHome, now), "Dein letzter Standort", now),
+    search: parseRememberedOrigin(serializeOrigin(searchedGraz, now), "Zuletzt gesuchter Ort", now),
+  };
+
+  it("round-trips through localStorage format with readable labels", () => {
+    expect(remembered.gps).toEqual({ point: gpsHome.point, label: "Dein letzter Standort", source: "remembered", at: 0 });
+    expect(remembered.search?.label).toBe("8010 Graz");
+  });
+
+  it("ignores malformed and expired values", () => {
+    expect(parseRememberedOrigin("{oops", "x", now)).toBeNull();
+    expect(parseRememberedOrigin(JSON.stringify({ lat: 99, lng: 0, savedAt: now }), "x", now)).toBeNull();
+    const old = serializeOrigin(gpsHome, now - 31 * 24 * 60 * 60 * 1000);
+    expect(parseRememberedOrigin(old, "x", now)).toBeNull();
+    expect(parseRememberedOrigin(old, "x")).not.toBeNull(); // without `now` no age check
+  });
+
+  it("starts at the last GPS position while the browser is still locating", () => {
+    expect(resolveOrigin(geo({ status: "requesting" }), null, remembered).origin).toBe(remembered.gps);
+  });
+
+  it("never shows a remembered search before the current GPS position", () => {
+    const onlySearch = { gps: null, search: remembered.search };
+    expect(resolveOrigin(geo({ status: "requesting" }), null, onlySearch).origin).toBeNull();
+  });
+
+  it("switches to the live GPS position as soon as it arrives", () => {
+    const g = geo({ status: "granted", position: { lat: 47.95, lng: 13.04 }, requestedAt: 5 });
+    expect(resolveOrigin(g, null, remembered).origin?.source).toBe("gps");
+  });
+
+  it("uses the last search, then the last GPS position, when location is denied", () => {
+    expect(resolveOrigin(geo({ status: "denied" }), null, remembered).origin).toBe(remembered.search);
+    expect(resolveOrigin(geo({ status: "denied" }), null, { gps: remembered.gps, search: null }).origin).toBe(
+      remembered.gps,
+    );
+    expect(resolveOrigin(geo({ status: "denied" }), null, remembered).notice).toMatch(/zuletzt verwendeter Ort/);
   });
 });

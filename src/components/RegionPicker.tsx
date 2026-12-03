@@ -15,7 +15,7 @@ function stateOf(regions: readonly Region[], regionId: string | null): Region | 
 }
 
 const selectClass =
-  "w-full rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900";
+  "w-full rounded-xl border border-zinc-300 bg-white px-2 py-2 text-base focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60 md:py-1.5 md:text-sm dark:border-zinc-700 dark:bg-zinc-900";
 
 /** State, then optionally a district within it. */
 export function RegionPicker({ regionId, onChange }: RegionPickerProps) {

@@ -7,13 +7,13 @@ import { routeLinks } from "@/lib/navigation";
 import { TANK_LITRES, type PriceStats } from "@/lib/price-stats";
 import type { FuelType, Station } from "@/lib/providers/types";
 import { priceOf } from "@/lib/stations";
-import { DetourAssumptionsText, detourSentence } from "./DetourNote";
+import { DetourInfo } from "./DetourNote";
 import { OpenState } from "./OpenState";
 
 const primaryButton =
-  "inline-flex items-center justify-center rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
+  "inline-flex items-center justify-center rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 const secondaryButton =
-  "inline-flex items-center justify-center rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800";
+  "inline-flex items-center justify-center rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800";
 
 interface SummaryCardProps {
   cheapest: Station | undefined;
@@ -46,29 +46,41 @@ export function SummaryCard({
   const detour = cheapest ? detourEstimate(cheapest, reference, fuel) : null;
 
   return (
-    <div className="space-y-3 p-3">
+    <div className="space-y-2.5 p-3">
       <section
         aria-labelledby="summary-title"
-        className="rounded-2xl bg-blue-50 p-4 text-zinc-900 dark:bg-blue-950/50 dark:text-zinc-50"
+        className="rounded-2xl bg-brand-50 p-4 text-zinc-900 dark:bg-brand-950/50 dark:text-zinc-50"
       >
-        <h2 id="summary-title" className="text-xs font-semibold tracking-wide text-blue-900 uppercase dark:text-blue-200">
+        <h2 id="summary-title" className="text-xs font-semibold tracking-wide text-brand-900 uppercase dark:text-brand-200">
           Günstigster {FUEL_LABELS[fuel]} {scopeLabel}
         </h2>
         {cheapest && price !== null ? (
           <>
-            <p className="mt-1 text-4xl font-bold tabular-nums">{formatPrice(price)}</p>
-            <p className="mt-1 text-lg leading-snug font-semibold">{cheapest.name}</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums md:text-4xl">{formatPrice(price)}</p>
+            <p className="mt-0.5 truncate leading-snug font-semibold md:text-lg">{cheapest.name}</p>
             <p className="text-sm text-zinc-700 dark:text-zinc-300">
               {cheapest.distanceKm !== undefined && `${formatDistance(cheapest.distanceKm)} Luftlinie · `}
               <OpenState station={cheapest} now={now} compact />
             </p>
+            <div className="mt-1">
+              <DetourInfo estimate={detour} />
+            </div>
             <div className="mt-3 flex gap-2">
               {route && (
-                <a href={route.href} target="_blank" rel="noopener noreferrer" className={primaryButton}>
+                <a
+                  href={route.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${primaryButton} flex-1 md:flex-none`}
+                >
                   Route starten<span className="sr-only"> mit {route.label} (neuer Tab)</span>
                 </a>
               )}
-              <button type="button" onClick={() => onOpenDetails(cheapest.id)} className={secondaryButton}>
+              <button
+                type="button"
+                onClick={() => onOpenDetails(cheapest.id)}
+                className={`${secondaryButton} flex-1 md:flex-none`}
+              >
                 Details
               </button>
             </div>
@@ -77,37 +89,6 @@ export function SummaryCard({
           <p className="mt-2 text-sm">Hier wurde für {FUEL_LABELS[fuel]} gerade kein Preis veröffentlicht.</p>
         )}
       </section>
-
-      {detour && detour.verdict !== "not-cheaper" && (
-        <section
-          aria-labelledby="detour-title"
-          className={`rounded-2xl border p-3 text-sm ${
-            detour.verdict === "worthwhile" || detour.verdict === "reference"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-50"
-              : "border-zinc-200 bg-zinc-50 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-          }`}
-        >
-          <h3 id="detour-title" className="font-semibold">
-            {detour.verdict === "reference"
-              ? "Kein Umweg nötig"
-              : detour.verdict === "worthwhile"
-                ? `Lohnt sich: ≈ ${formatEuro(detour.netSavings)} gespart`
-                : detour.verdict === "marginal"
-                  ? `Lohnt sich kaum: ≈ ${formatEuro(detour.netSavings)} gespart`
-                  : "Der Umweg lohnt sich nicht"}
-          </h3>
-          <p className="mt-0.5">
-            {detour.verdict === "reference"
-              ? "Die günstigste ist auch die nächstgelegene Tankstelle mit veröffentlichtem Preis."
-              : detourSentence(detour)}
-          </p>
-          {detour.verdict !== "reference" && (
-            <p className="mt-1 text-xs opacity-80">
-              <DetourAssumptionsText />
-            </p>
-          )}
-        </section>
-      )}
 
       {stats && (
         <dl className="grid grid-cols-3 gap-2 text-center">
@@ -155,7 +136,7 @@ export function PriceInfo() {
         id={popoverId}
         popover="auto"
         aria-label="So funktionieren die Preisdaten"
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-zinc-900 shadow-xl backdrop:bg-black/30 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+        className="popover-sheet text-sm"
       >
         <h3 className="mb-2 text-base font-semibold">So funktionieren die Preisdaten</h3>
         <ul className="list-disc space-y-2 pl-5">
@@ -201,10 +182,10 @@ export function CompactStation({
     <button
       type="button"
       onClick={() => onOpenDetails(station.id)}
-      className="flex w-full items-center gap-3 px-4 text-left focus-visible:outline-2 focus-visible:outline-blue-600"
+      className="flex w-full items-center gap-3 px-4 text-left focus-visible:outline-2 focus-visible:outline-brand-600"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold tracking-wide text-blue-900 uppercase dark:text-blue-200">
+        <span className="block text-xs font-semibold tracking-wide text-brand-900 uppercase dark:text-brand-200">
           {label}
         </span>
         <span className="block truncate font-semibold">{station.name}</span>

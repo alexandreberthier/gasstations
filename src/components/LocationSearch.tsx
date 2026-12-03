@@ -82,7 +82,7 @@ export function LocationSearch({ onSelect, currentLabel }: LocationSearchProps) 
         aria-autocomplete="list"
         aria-activedescendant={showList && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
         autoComplete="off"
-        placeholder={currentLabel ? `📍 ${currentLabel} – andere Adresse oder PLZ` : "Adresse oder PLZ"}
+        placeholder={currentLabel ? `📍 ${currentLabel} · Ort ändern` : "Adresse oder PLZ"}
         value={text}
         onChange={(event) => {
           setText(event.target.value);
@@ -92,7 +92,7 @@ export function LocationSearch({ onSelect, currentLabel }: LocationSearchProps) 
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2.5 text-base placeholder:text-zinc-600 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-zinc-700 dark:bg-zinc-900 dark:placeholder:text-zinc-400"
+        className="w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2.5 text-base placeholder:text-zinc-600 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-brand-600 dark:border-zinc-700 dark:bg-zinc-900 dark:placeholder:text-zinc-400"
       />
       <ul
         id={listId}
@@ -113,7 +113,7 @@ export function LocationSearch({ onSelect, currentLabel }: LocationSearchProps) 
               choose(result);
             }}
             className={`cursor-pointer px-3 py-2 text-sm ${
-              index === activeIndex ? "bg-blue-100 dark:bg-blue-900" : "hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              index === activeIndex ? "bg-brand-100 dark:bg-brand-900" : "hover:bg-zinc-100 dark:hover:bg-zinc-800"
             }`}
           >
             {result.label}

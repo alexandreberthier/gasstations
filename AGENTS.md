@@ -219,10 +219,27 @@ PLZ → Koordinate ohne Nominatim.
 - Unter 3 veröffentlichten Preisen im Umkreis: Hinweis mit Button "Auf N km erweitern"
   (ländliche Gegenden, z. B. Obertrum: 5 km → 1 Preis). Standard-Umkreis seit 2026-12-03
   **10 km** (vorher 5).
+- **Start ohne Sprung über Wien** (2026-12-03): Letzter GPS-Standort und letzter gesuchter
+  Ort liegen in localStorage (`spritpreis:lastGpsOrigin`, `spritpreis:lastSearchOrigin`,
+  nur auf dem Gerät, 30 Tage). Während GPS sucht, wird sofort der letzte GPS-Standort
+  verwendet – nie die letzte Suche (die würde vor dem echten Standort aufblitzen). Ohne
+  gemerkten Standort zeigt die Karte Österreich (über dem Bottom-Sheet eingepasst) plus
+  "Standort wird ermittelt …". Wien nur noch als letzter Fallback ohne Standortzugriff.
+- **Mobil zuerst** (2026-12-03): Kopf nur zwei Zeilen (Suche + Standort-Knopf, dann
+  Kraftstoff/Umkreis/"Filter"); Suchmodus, "Nur geöffnete" und Marken liegen mobil im
+  Filter-Blatt. Alle Popovers (`.popover-sheet`) sind mobil Bottom-Sheets, ab `md` Karten.
+  Formularfelder mobil ≥ 16 px (sonst zoomt iOS hinein). `viewport-fit=cover` +
+  `env(safe-area-inset-*)` für Notch/Home-Leiste. Die Detailansicht hat einen eigenen
+  History-Eintrag → Zurück-Taste/-Geste des Handys führt zur Liste zurück.
+  Kartennachweis mobil oben rechts (unten verdeckt das Sheet).
+- **Farben zentral:** alle UI-Farben über `--color-brand-*` (`@theme` in `globals.css`,
+  Klassen `bg-brand-*` usw.). Farbwechsel nur dort (Preisskala separat: `--tier-*`).
 - **"Lohnt sich der Umweg?"** (`lib/detour.ts`): Vergleich mit der nächstgelegenen Tankstelle
   mit veröffentlichtem Preis. Netto-Ersparnis = Preisvorteil × 50 l − Sprit für die
   Mehrstrecke (Hin- und Rückfahrt ab Suchort, Straße ≈ 1,3 × Luftlinie, 7 l/100 km).
-  Annahmen werden in der UI immer mitgenannt ("Grobe Schätzung"); ab 0,50 € netto "lohnt
+  Nur auf Nachfrage sichtbar (Nutzerwunsch: nicht so präsent): "ⓘ Lohnt sich der Weg?" im
+  Ergebnis-Kasten (Popover) und zugeklappt in der Detailansicht, keine Hinweise in den
+  Listenzeilen. Annahmen immer mitgenannt ("Grobe Schätzung"); ab 0,50 € netto "lohnt
   sich", darunter "lohnt sich kaum". Die Statistik-Kachel heißt deshalb "Unterschied / 50 l"
   (Brutto-Spanne), nicht "Ersparnis".
 - Stationen ohne Preis: Text "gehören nicht zu den günstigsten in ihrer Umgebung – die

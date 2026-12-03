@@ -20,8 +20,10 @@ test("home page answers 'where is it cheapest' for the current location", async 
   await expect(summary.getByText("1,599 €")).toBeVisible();
   await expect(summary.getByText("TMC Werkstatt & Tankstelle")).toBeVisible();
 
-  // "Is the detour worth it?" compared with the nearest station that has a price.
-  await expect(page.getByRole("region", { name: /Lohnt sich|Kein Umweg nötig|lohnt sich nicht/ })).toBeVisible();
+  // "Is the detour worth it?" is only an unobtrusive info link that opens on demand.
+  await summary.getByRole("button", { name: /Lohnt sich der Weg/ }).click();
+  await expect(page.getByText(/Gegenüber .*günstiger bei 50 l/)).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // The fixture lists 10 stations, 5 of them with a published price.
   const priced = page.getByRole("list", { name: "Tankstellen mit Super 95-Preis" }).getByRole("listitem");

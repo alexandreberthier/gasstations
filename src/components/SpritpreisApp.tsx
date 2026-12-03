@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCurrentMinute } from "@/hooks/useCurrentMinute";
 import { RADIUS_OPTIONS, useFilters, type Filters } from "@/hooks/useFilters";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useRememberedOrigins } from "@/hooks/useRememberedOrigin";
 import { useRegions, useStationSearch } from "@/hooks/useStations";
 import { FUEL_LABELS } from "@/lib/format";
 import type { GeocodeResult } from "@/lib/geocode";
@@ -71,7 +72,15 @@ export function SpritpreisApp() {
   const dark = useMediaQuery("(prefers-color-scheme: dark)");
   const now = useCurrentMinute();
 
-  const { origin, notice: originNotice } = resolveOrigin(geo, manualOrigin);
+  const { remembered, remember } = useRememberedOrigins();
+  const { origin, notice: originNotice } = resolveOrigin(geo, manualOrigin, remembered);
+
+  // Remember GPS / searched locations on the device for a fast next start.
+  const originKey = origin ? `${origin.source}|${origin.point.lat}|${origin.point.lng}` : null;
+  useEffect(() => {
+    if (origin) remember(origin);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the location itself changes
+  }, [originKey, remember]);
   const search = useStationSearch(filters, origin?.point ?? null);
   const regions = useRegions(filters.mode === "region");
   const { fuel } = filters;
@@ -114,21 +123,52 @@ export function SpritpreisApp() {
       ? `im Umkreis von ${filters.radiusKm} km`
       : `in ${regionName(regions.data?.regions, filters.regionId) ?? "der Region"}`;
 
+  /*
+   * The detail view gets its own browser history entry, so the phone's back
+   * button / back gesture returns to the list instead of leaving the app.
+   */
+  const detailInHistory = useRef(false);
+  const selectedIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    selectedIdRef.current = selectedStation?.id ?? null;
+  }, [selectedStation]);
+  useEffect(() => {
+    const onPopState = () => {
+      if (!detailInHistory.current) return;
+      detailInHistory.current = false;
+      setFocusRequest(selectedIdRef.current);
+      setSelectedStation(null);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+  const leaveDetailHistory = () => {
+    if (!detailInHistory.current) return;
+    detailInHistory.current = false;
+    window.history.back();
+  };
+
   const openStation = useCallback(
     (id: string) => {
       const station = visible.find((s) => s.id === id);
       if (!station) return;
+      if (!detailInHistory.current) {
+        window.history.pushState(null, "", window.location.href);
+        detailInHistory.current = true;
+      }
       setSelectedStation(station);
       setSheet((s) => (s === "peek" ? "half" : s));
     },
     [visible],
   );
   const closeDetail = () => {
+    leaveDetailHistory();
     setFocusRequest(selectedStation?.id ?? null);
     setSelectedStation(null);
   };
   /** A new search drops the open detail view and any pending focus return. */
   const startNewSearch = () => {
+    leaveDetailHistory();
     setSelectedStation(null);
     setFocusRequest(null);
   };
@@ -224,7 +264,7 @@ export function SpritpreisApp() {
             <button
               type="button"
               onClick={() => updateFilters({ radiusKm: nextRadius })}
-              className="rounded-lg bg-amber-900 px-3 py-1.5 font-semibold text-white hover:bg-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-amber-100 dark:text-amber-950"
+              className="rounded-lg bg-amber-900 px-3 py-1.5 font-semibold text-white hover:bg-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:bg-amber-100 dark:text-amber-950"
             >
               Auf {nextRadius} km erweitern
             </button>
@@ -252,7 +292,6 @@ export function SpritpreisApp() {
               fuel={fuel}
               range={range}
               cheapestId={cheapest?.id}
-              reference={reference}
               selectedId={null}
               focusId={focusRequest}
               onOpen={openStation}
@@ -267,7 +306,7 @@ export function SpritpreisApp() {
               aria-expanded={showUnpriced}
               aria-describedby="unpriced-explainer"
               onClick={() => setShowUnpriced((v) => !v)}
-              className="flex w-full items-center gap-2 px-4 pt-3 pb-1 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:text-zinc-300 dark:hover:bg-zinc-900"
+              className="flex w-full items-center gap-2 px-4 pt-3 pb-1 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:text-zinc-300 dark:hover:bg-zinc-900"
             >
               <span aria-hidden="true">{showUnpriced ? "▾" : "▸"}</span>
               {unpriced.length} weitere Tankstelle{unpriced.length === 1 ? "" : "n"} ohne veröffentlichten Preis
@@ -295,35 +334,53 @@ export function SpritpreisApp() {
     );
   }
 
+  const locating = geo.status === "requesting" || geo.status === "pending";
+  const locateButton = (
+    <button
+      type="button"
+      onClick={locateMe}
+      disabled={geo.status === "requesting"}
+      aria-label={geo.status === "requesting" ? "Standort wird ermittelt" : "Meinen Standort verwenden"}
+      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-zinc-300 px-3 text-sm font-semibold hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60 md:min-h-9 dark:border-zinc-700 dark:hover:bg-zinc-800"
+    >
+      <span aria-hidden="true" className={geo.status === "requesting" ? "animate-pulse" : undefined}>
+        ◎
+      </span>
+      <span className="hidden md:inline">{geo.status === "requesting" ? "Suche Standort …" : "Mein Standort"}</span>
+    </button>
+  );
+
   return (
     <div className="grid h-dvh grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[minmax(360px,420px)_1fr]">
-      <header className="relative z-20 col-start-1 row-start-1 space-y-2.5 border-b border-zinc-200 bg-white px-3 pt-3 pb-2 dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="flex items-center gap-2">
+      <header className="relative z-20 col-start-1 row-start-1 space-y-2 border-b border-zinc-200 bg-white px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:space-y-2.5 md:pt-3 dark:border-zinc-800 dark:bg-zinc-950">
+        {/* Desktop: title row with location button and the search mode switch */}
+        <div className="hidden items-center gap-2 md:flex">
           <h1 className="text-lg font-bold tracking-tight">
             <span aria-hidden="true">⛽ </span>Spritpreis-Finder
           </h1>
-          <button
-            type="button"
-            onClick={locateMe}
-            disabled={geo.status === "requesting"}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3 py-1.5 text-sm font-semibold hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-800"
-          >
-            <span aria-hidden="true">◎</span>
-            {geo.status === "requesting" ? "Suche Standort …" : "Mein Standort"}
-          </button>
+          <span className="ml-auto">{locateButton}</span>
         </div>
-        <Segmented
-          legend="Suchmodus"
-          value={filters.mode}
-          options={MODE_OPTIONS}
-          onChange={(mode) => updateFilters({ mode })}
-          stretch
-        />
-        {filters.mode === "radius" ? (
-          <LocationSearch onSelect={chooseLocation} currentLabel={origin?.label} />
-        ) : (
-          <RegionPicker regionId={filters.regionId} onChange={(regionId) => updateFilters({ regionId })} />
-        )}
+        <h1 className="sr-only md:hidden">Spritpreis-Finder</h1>
+        <div className="hidden md:block">
+          <Segmented
+            legend="Suchmodus"
+            value={filters.mode}
+            options={MODE_OPTIONS}
+            onChange={(mode) => updateFilters({ mode })}
+            stretch
+          />
+        </div>
+        {/* Mobile: search and location button share one row */}
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            {filters.mode === "radius" ? (
+              <LocationSearch onSelect={chooseLocation} currentLabel={origin?.label} />
+            ) : (
+              <RegionPicker regionId={filters.regionId} onChange={(regionId) => updateFilters({ regionId })} />
+            )}
+          </div>
+          {filters.mode === "radius" && <span className="md:hidden">{locateButton}</span>}
+        </div>
         <FilterChips filters={filters} onChange={updateFilters} availableBrands={brands} />
       </header>
 
@@ -342,9 +399,18 @@ export function SpritpreisApp() {
           bottomInset={isDesktop ? 0 : sheetHeight}
           dark={dark}
         />
-        <div className="pointer-events-none absolute top-2 right-2 z-10">
+        <div className="pointer-events-none absolute top-2 right-2 z-10 hidden sm:block">
           <PriceLegend />
         </div>
+        {filters.mode === "radius" && locating && origin?.source !== "gps" && (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-12 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white/95 px-3 py-1.5 text-sm font-medium whitespace-nowrap shadow md:top-3 dark:bg-zinc-900/95"
+          >
+            <span aria-hidden="true" className="mr-1 inline-block animate-pulse">◎</span>
+            Standort wird ermittelt …
+          </div>
+        )}
       </div>
 
       <BottomSheet

@@ -6,7 +6,7 @@ export type SheetState = "peek" | "half" | "full";
 
 const NEXT: Record<SheetState, SheetState> = { peek: "half", half: "full", full: "peek" };
 const HEIGHT: Record<SheetState, string> = {
-  peek: "9.75rem",
+  peek: "calc(9.75rem + env(safe-area-inset-bottom))",
   half: "55%",
   full: "calc(100% - 0.75rem)",
 };
@@ -107,7 +107,7 @@ export function BottomSheet({
     <div
       ref={sheetRef}
       style={{ ["--sheet-h" as string]: HEIGHT[state] }}
-      className={`flex h-[var(--sheet-h)] flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_-4px_16px_rgb(0_0_0/0.18)] transition-[height] duration-200 motion-reduce:transition-none md:h-auto md:rounded-none md:shadow-none md:transition-none dark:bg-zinc-950 ${className}`}
+      className={`flex h-[var(--sheet-h)] flex-col overflow-hidden rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] md:pb-0 shadow-[0_-4px_16px_rgb(0_0_0/0.18)] transition-[height] duration-200 motion-reduce:transition-none md:h-auto md:rounded-none md:shadow-none md:transition-none dark:bg-zinc-950 ${className}`}
     >
       <button
         type="button"
@@ -124,7 +124,7 @@ export function BottomSheet({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="flex w-full touch-none flex-col items-center gap-1 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 md:hidden"
+        className="flex w-full touch-none flex-col items-center gap-1 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 md:hidden"
       >
         <span className="h-1.5 w-10 rounded-full bg-zinc-300 dark:bg-zinc-600" aria-hidden="true" />
         <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{label}</span>
@@ -132,7 +132,7 @@ export function BottomSheet({
       <div className={`${state === "peek" ? "block" : "hidden"} min-h-0 flex-1 overflow-hidden md:hidden`}>{peek}</div>
       <div
         ref={scrollRef}
-        className={`${state === "peek" ? "hidden" : "flex"} min-h-0 flex-1 flex-col overflow-y-auto [overflow-anchor:none] md:flex`}
+        className={`${state === "peek" ? "hidden" : "flex"} min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [overflow-anchor:none] md:flex`}
       >
         {children}
       </div>
