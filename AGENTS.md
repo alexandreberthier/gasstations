@@ -217,7 +217,16 @@ PLZ → Koordinate ohne Nominatim.
   ausgeblendet (2026-12-03: kaum CNG-Stationen, meist leere Ergebnisse); API/Provider
   unterstützen CNG weiterhin (`UI_FUELS` in `hooks/useFilters.ts`).
 - Unter 3 veröffentlichten Preisen im Umkreis: Hinweis mit Button "Auf N km erweitern"
-  (ländliche Gegenden, z. B. Obertrum: 5 km → 1 Preis).
+  (ländliche Gegenden, z. B. Obertrum: 5 km → 1 Preis). Standard-Umkreis seit 2026-12-03
+  **10 km** (vorher 5).
+- **"Lohnt sich der Umweg?"** (`lib/detour.ts`): Vergleich mit der nächstgelegenen Tankstelle
+  mit veröffentlichtem Preis. Netto-Ersparnis = Preisvorteil × 50 l − Sprit für die
+  Mehrstrecke (Hin- und Rückfahrt ab Suchort, Straße ≈ 1,3 × Luftlinie, 7 l/100 km).
+  Annahmen werden in der UI immer mitgenannt ("Grobe Schätzung"); ab 0,50 € netto "lohnt
+  sich", darunter "lohnt sich kaum". Die Statistik-Kachel heißt deshalb "Unterschied / 50 l"
+  (Brutto-Spanne), nicht "Ersparnis".
+- Stationen ohne Preis: Text "gehören nicht zu den günstigsten in ihrer Umgebung – die
+  E-Control veröffentlicht ihre Preise deshalb nicht" (Liste und Detailansicht).
 - Stationsnamen kommen vom Betreiber, nicht von der Marke des Standorts: z. B. "DISKONT",
   Seekirchner Straße 1, Obertrum = "DISKONT TANKEN am HOFER Parkplatz". Nicht pauschal
   umbenennen (nicht jede "DISKONT"-Station ist bei Hofer).

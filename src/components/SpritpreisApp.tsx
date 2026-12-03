@@ -10,6 +10,7 @@ import { useRegions, useStationSearch } from "@/hooks/useStations";
 import { FUEL_LABELS } from "@/lib/format";
 import type { GeocodeResult } from "@/lib/geocode";
 import { resolveOrigin, type Origin } from "@/lib/origin";
+import { nearestPriced } from "@/lib/detour";
 import { priceStats } from "@/lib/price-stats";
 import { priceRange } from "@/lib/price-tiers";
 import type { Region, Station } from "@/lib/providers/types";
@@ -90,6 +91,7 @@ export function SpritpreisApp() {
   const range = useMemo(() => priceRange(priced, fuel), [priced, fuel]);
   const cheapest = useMemo(() => cheapestStation(priced, fuel), [priced, fuel]);
   const stats = useMemo(() => priceStats(priced, fuel), [priced, fuel]);
+  const reference = useMemo(() => nearestPriced(priced, fuel), [priced, fuel]);
 
   const mapStations = useMemo(() => {
     if (showUnpriced) return [...priced, ...unpriced];
@@ -201,6 +203,7 @@ export function SpritpreisApp() {
       <>
         <SummaryCard
           cheapest={cheapest}
+          reference={reference}
           stats={stats}
           fuel={fuel}
           scopeLabel={scopeLabel}
@@ -249,6 +252,7 @@ export function SpritpreisApp() {
               fuel={fuel}
               range={range}
               cheapestId={cheapest?.id}
+              reference={reference}
               selectedId={null}
               focusId={focusRequest}
               onOpen={openStation}
@@ -261,12 +265,18 @@ export function SpritpreisApp() {
             <button
               type="button"
               aria-expanded={showUnpriced}
+              aria-describedby="unpriced-explainer"
               onClick={() => setShowUnpriced((v) => !v)}
-              className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:text-zinc-300 dark:hover:bg-zinc-900"
+              className="flex w-full items-center gap-2 px-4 pt-3 pb-1 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:text-zinc-300 dark:hover:bg-zinc-900"
             >
               <span aria-hidden="true">{showUnpriced ? "▾" : "▸"}</span>
               {unpriced.length} weitere Tankstelle{unpriced.length === 1 ? "" : "n"} ohne veröffentlichten Preis
             </button>
+            <p id="unpriced-explainer" className="px-4 pb-3 pl-9 text-xs text-zinc-600 dark:text-zinc-400">
+              {unpriced.length === 1
+                ? "Sie gehört nicht zu den günstigsten in ihrer Umgebung – die E-Control veröffentlicht ihren Preis deshalb nicht."
+                : "Sie gehören nicht zu den günstigsten in ihrer jeweiligen Umgebung – die E-Control veröffentlicht ihre Preise deshalb nicht."}
+            </p>
             {showUnpriced && (
               <StationList
                 stations={unpriced}
@@ -361,7 +371,14 @@ export function SpritpreisApp() {
       >
         <NoticeList notices={notices} />
         {selectedStation ? (
-          <StationDetail station={selectedStation} fuel={fuel} origin={origin?.point ?? null} now={now} onBack={closeDetail} />
+          <StationDetail
+            station={selectedStation}
+            fuel={fuel}
+            reference={reference}
+            origin={origin?.point ?? null}
+            now={now}
+            onBack={closeDetail}
+          />
         ) : (
           results
         )}

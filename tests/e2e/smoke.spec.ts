@@ -14,11 +14,14 @@ test("home page answers 'where is it cheapest' for the current location", async 
   await expect(page.getByRole("radio", { name: "Super 95" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "CNG" })).toHaveCount(0);
 
-  // Summary: cheapest Super 95 from the Vienna fixture (TMC, 1,599 €).
-  const summary = page.getByRole("region", { name: /Günstigster Super 95 im Umkreis von 5 km/ });
+  // Summary: cheapest Super 95 from the Vienna fixture (TMC, 1,599 €), default radius 10 km.
+  const summary = page.getByRole("region", { name: /Günstigster Super 95 im Umkreis von 10 km/ });
   await expect(summary).toBeVisible();
   await expect(summary.getByText("1,599 €")).toBeVisible();
   await expect(summary.getByText("TMC Werkstatt & Tankstelle")).toBeVisible();
+
+  // "Is the detour worth it?" compared with the nearest station that has a price.
+  await expect(page.getByRole("region", { name: /Lohnt sich|Kein Umweg nötig|lohnt sich nicht/ })).toBeVisible();
 
   // The fixture lists 10 stations, 5 of them with a published price.
   const priced = page.getByRole("list", { name: "Tankstellen mit Super 95-Preis" }).getByRole("listitem");

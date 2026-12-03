@@ -2,12 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import { useStationDetail } from "@/hooks/useStations";
+import { detourEstimate } from "@/lib/detour";
 import { FUEL_LABELS, formatClock, formatDistance, formatPrice } from "@/lib/format";
 import type { GeoPoint } from "@/lib/geo";
 import { routeLinks } from "@/lib/navigation";
 import { dayLabel, formatHours, weekdayCode } from "@/lib/opening-hours";
 import type { FuelType, Station } from "@/lib/providers/types";
 import { isPlausiblePrice, withKnownPrices } from "@/lib/stations";
+import { DetourAssumptionsText, detourSentence } from "./DetourNote";
 import { OpenState } from "./OpenState";
 import { PriceInfo } from "./SummaryCard";
 
@@ -16,19 +18,24 @@ interface StationDetailProps {
   station: Station;
   /** Fuel currently searched for – highlighted in the price table. */
   fuel: FuelType;
+  /** Nearest station with a published price – baseline for the detour estimate. */
+  reference: Station | undefined;
   origin: GeoPoint | null;
   now: number | null;
   onBack: () => void;
 }
 
 /** Detail panel inside the sidebar / bottom sheet; the map stays visible. */
-export function StationDetail({ station: listStation, fuel, origin, now, onBack }: StationDetailProps) {
+export function StationDetail({ station: listStation, fuel, reference, origin, now, onBack }: StationDetailProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const detail = useStationDetail(listStation, origin);
   // Never lose a price the list already showed (E-Control answers per query point).
   const station = withKnownPrices(detail.data?.station, listStation);
   const today = now === null ? null : weekdayCode(new Date(now));
   const [primaryRoute, ...otherRoutes] = routeLinks(station, origin ?? undefined);
+  // Based on the list record: its distance is from the search origin, like the reference's.
+  const detour = detourEstimate(listStation, reference, fuel);
+  const hasUnpublished = station.prices.some((p) => p.price === null);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -83,6 +90,20 @@ export function StationDetail({ station: listStation, fuel, origin, now, onBack 
         </span>
       </div>
 
+      {detour && detour.verdict !== "not-cheaper" && (
+        <section aria-labelledby="detail-detour" className="rounded-xl bg-zinc-50 p-3 text-sm dark:bg-zinc-900">
+          <h3 id="detail-detour" className="font-semibold">
+            Lohnt sich der Umweg?
+          </h3>
+          <p className="mt-0.5">{detourSentence(detour)}</p>
+          {detour.verdict !== "reference" && (
+            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+              <DetourAssumptionsText />
+            </p>
+          )}
+        </section>
+      )}
+
       <section aria-labelledby="detail-prices">
         <h3 id="detail-prices" className="mb-2 font-semibold">
           Preise
@@ -111,6 +132,12 @@ export function StationDetail({ station: listStation, fuel, origin, now, onBack 
             </div>
           ))}
         </dl>
+        {hasUnpublished && (
+          <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
+            „Nicht veröffentlicht“ heißt: Die Tankstelle gehört bei diesem Kraftstoff nicht zu den günstigsten in ihrer
+            Umgebung, deshalb zeigt die E-Control den Preis nicht an.
+          </p>
+        )}
         <div className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
           <span aria-live="polite">
             {detail.isPending

@@ -7,7 +7,7 @@ import { oldestFetchedAt } from "@/lib/stations";
 
 /**
  * GET /api/stations?lat=48.2082&lng=16.3738&fuel=diesel&radius=5&openOnly=false
- * Stations within `radius` km (2–25, default 5), sorted by price.
+ * Stations within `radius` km (2–25, default 10), sorted by price.
  */
 export async function GET(request: NextRequest): Promise<Response> {
   const parsed = parseStationsQuery(request.nextUrl.searchParams);

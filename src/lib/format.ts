@@ -19,6 +19,21 @@ const kmFormat = new Intl.NumberFormat("de-AT", {
   maximumFractionDigits: 1,
 });
 
+const euroAmount = new Intl.NumberFormat("de-AT", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Money amounts (not per-litre prices): 2.234 → "2,23 €" */
+export function formatEuro(amount: number): string {
+  return `${euroAmount.format(amount)}${NBSP}€`;
+}
+
+/** Whole kilometres for estimates: 11.96 → "12 km" */
+export function formatKmRounded(km: number): string {
+  return `${Math.max(1, Math.round(km))}${NBSP}km`;
+}
+
 /** 1.589 → "1,589" */
 export function formatPriceNumber(price: number): string {
   return priceNumber.format(price);

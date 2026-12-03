@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { detourEstimate } from "@/lib/detour";
 import { formatDistance } from "@/lib/format";
 import { priceTier, type PriceRange } from "@/lib/price-tiers";
 import type { FuelType, Station } from "@/lib/providers/types";
 import { priceOf } from "@/lib/stations";
+import { DetourNote } from "./DetourNote";
 import { OpenState } from "./OpenState";
 import { PriceBadge } from "./PriceBadge";
 
@@ -13,6 +15,8 @@ interface StationListProps {
   fuel: FuelType;
   range: PriceRange | null;
   cheapestId: string | undefined;
+  /** Nearest station with a published price – baseline for the detour estimate. */
+  reference?: Station;
   /** Station shown in the detail view (highlighted on return). */
   selectedId: string | null;
   /** Row to focus and scroll to (e.g. after closing the detail view). */
@@ -22,7 +26,17 @@ interface StationListProps {
 }
 
 /** One tap target per station: tap opens the details and highlights it on the map. */
-export function StationList({ stations, fuel, range, cheapestId, selectedId, focusId, onOpen, label }: StationListProps) {
+export function StationList({
+  stations,
+  fuel,
+  range,
+  cheapestId,
+  reference,
+  selectedId,
+  focusId,
+  onOpen,
+  label,
+}: StationListProps) {
   const rowRefs = useRef(new Map<string, HTMLButtonElement>());
 
   useEffect(() => {
@@ -71,6 +85,7 @@ export function StationList({ stations, fuel, range, cheapestId, selectedId, foc
                 <span className="block text-xs">
                   <OpenState station={station} now={null} compact />
                 </span>
+                <DetourNote estimate={detourEstimate(station, reference, fuel)} />
               </span>
               <span aria-hidden="true" className="text-xl text-zinc-400">
                 ›
