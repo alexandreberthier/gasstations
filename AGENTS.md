@@ -44,17 +44,26 @@ src/
   app/
     page.tsx                  # Hauptseite: Karte + Liste + Filter
     api/stations/route.ts     # Umkreissuche (Proxy zu Providern)
+    api/stations/[id]/route.ts # Eine Station mit allen Kraftstoffpreisen
     api/region/route.ts       # Suche nach Bundesland/Bezirk
-    api/geocode/route.ts      # Adresse -> Koordinaten (Proxy)
+    api/regions/route.ts      # Liste der Bundesländer/Bezirke
+    api/geocode/route.ts      # Adresse/PLZ -> Koordinaten (Proxy)
   components/                 # UI-Komponenten (Map, StationList, FilterBar, …)
   lib/
     providers/
-      types.ts                # Gemeinsames Domain-Modell
+      types.ts                # Gemeinsames Domain-Modell + FuelProvider-Interface
       econtrol.ts             # Österreich
+      econtrol.schema.ts      # Zod-Schemas der E-Control-API
+      issues.ts               # Fehler-/Hinweiscodes mit deutschen UI-Texten
       tankerkoenig.ts         # Deutschland (optional)
       index.ts                # Provider-Auswahl nach Land/Koordinate
+    api/                      # Antworttypen, Query-Parsing (Zod), HTTP-Status
     cache.ts                  # Server-Cache (In-Memory, TTL)
     geo.ts                    # Distanz (Haversine), Bounding Box
+    http.ts                   # fetchJson: 8 s Timeout, 1 Retry bei 5xx
+    geocode.ts                # PLZ via E-Control, sonst Nominatim (1 req/s)
+    stations.ts               # Filter, Sortierung, Merge (rein, getestet)
+    brands.ts                 # Marke aus Stationsname ableiten
   hooks/                      # useGeolocation, useStations, useFilters
 tests/                        # Vitest + Playwright, inkl. JSON-Fixtures
 ```
@@ -151,6 +160,28 @@ PLZ → Koordinate ohne Nominatim.
   `"00:00"–"00:00"` = an dem Tag geschlossen. Für `isOpen` das Feld `open` der API nutzen.
 - Die OpenAPI-Spezifikation ist nicht öffentlich (401). Einen Endpunkt für einzelne Stationen
   per ID haben wir nicht gefunden.
+
+#### Umgesetzte Strategie (`lib/providers/econtrol.ts`)
+
+- **Umkreissuche** = by-address am Mittelpunkt (ab 5 km Radius zusätzlich 6 Punkte auf
+  einem Ring bei 60 % des Radius) **plus** by-region für alle Bundesländer und die bis zu 8
+  nächsten Bezirke, die der Kreis berührt (bestimmt über die PLZ-Koordinaten aus
+  `/regions/units`, Radius + 2 km). Alles wird per ID zusammengeführt (gemeldeter Preis
+  gewinnt) und auf den Radius gefiltert. Max. 6 parallele Requests.
+  Grund: Nur mit by-address fehlten bei 25 km um Wien 8 der 11 günstigsten Wiener
+  Tankstellen – inkl. der günstigsten (2,3 km entfernt). Regressionstest in
+  `tests/unit/econtrol.test.ts`.
+- `distanceKm` wird immer selbst per Haversine vom Suchmittelpunkt berechnet (die
+  API-Distanz bezieht sich auf den jeweiligen Abfragepunkt).
+- **Detailansicht** (`/api/stations/[id]?lat&lng`): kein Endpunkt per ID → je Kraftstoff
+  by-address an den Koordinaten der Station, Station per ID herausgreifen. Fehlt sie in der
+  Liste eines Kraftstoffs, wird dieser Kraftstoff nicht angezeigt (nicht angeboten).
+- **Abdeckung:** Provider deckt die AT-Bounding-Box (+ Radius) ab; außerhalb →
+  Hinweis `outside-coverage` ohne API-Call. Punkte wie München liegen in der Box, liefern
+  nach dem Radius-Filter aber korrekt eine leere Liste.
+- Restlücke: Bei großem Radius werden nicht alle Bezirke abgefragt (max. 8); weiter
+  entfernte günstige Stationen erscheinen nur, wenn sie zu den ~10 günstigsten ihres
+  Bundeslands gehören.
 
 ### Deutschland: Tankerkönig (optional, Phase 2)
 - `https://creativecommons.tankerkoenig.de/json/list.php` (Umkreis, max. 25 km),
